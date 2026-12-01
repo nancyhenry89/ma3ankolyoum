@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-30T15:08:38.593Z",
+  "generatedAt": "2026-12-01T11:04:31.465Z",
   "chapters": [
     {
       "key": "1john/1",
@@ -49,6 +49,13 @@
       "chapter": 2,
       "path": "bible/1peter/2.json",
       "hash": "165f7e89ea242117842f8d941065d71fa65b39bd"
+    },
+    {
+      "key": "1peter/3",
+      "bookSlug": "1peter",
+      "chapter": 3,
+      "path": "bible/1peter/3.json",
+      "hash": "f183d4ce927f1ed1112aa20a8f4fa1cefe8bd54e"
     },
     {
       "key": "1samuel/1",
@@ -1000,35 +1007,35 @@
       "bookSlug": "james",
       "chapter": 1,
       "path": "bible/james/1.json",
-      "hash": "55894bf85f793af5d3bfd15d18c9c15f4eb6e459"
+      "hash": "1c19546b1780249616b93fa2b0dcfc356f4f9da6"
     },
     {
       "key": "james/2",
       "bookSlug": "james",
       "chapter": 2,
       "path": "bible/james/2.json",
-      "hash": "803b07af2b7cff09cac69003546a147fcf51b88d"
+      "hash": "a05fe58da68e83254b696d290d10c1e870118479"
     },
     {
       "key": "james/3",
       "bookSlug": "james",
       "chapter": 3,
       "path": "bible/james/3.json",
-      "hash": "3558bb32137d329d7af8b1e3e325ed1e5474798d"
+      "hash": "b01d8016d3bceda62683d3f2834f7b08068ee737"
     },
     {
       "key": "james/4",
       "bookSlug": "james",
       "chapter": 4,
       "path": "bible/james/4.json",
-      "hash": "ef2c551e593296bd8df000748f2644f3b33ba196"
+      "hash": "e3468279841ade34ab272cc7fc55e97f1afa3616"
     },
     {
       "key": "james/5",
       "bookSlug": "james",
       "chapter": 5,
       "path": "bible/james/5.json",
-      "hash": "91c39fa2fc1b575375ec9be5585f9843b9686e78"
+      "hash": "898453de500194e302fb8c6d51ab0117ebecf020"
     },
     {
       "key": "john/1",
