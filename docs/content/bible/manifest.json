@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T11:04:31.465Z",
+  "generatedAt": "2026-12-02T08:30:36.739Z",
   "chapters": [
     {
       "key": "1john/1",
@@ -56,6 +56,13 @@
       "chapter": 3,
       "path": "bible/1peter/3.json",
       "hash": "f183d4ce927f1ed1112aa20a8f4fa1cefe8bd54e"
+    },
+    {
+      "key": "1peter/4",
+      "bookSlug": "1peter",
+      "chapter": 4,
+      "path": "bible/1peter/4.json",
+      "hash": "a766c27f9564eb96c8f0f15d544d42e71904cfd8"
     },
     {
       "key": "1samuel/1",
@@ -2352,6 +2359,13 @@
       "chapter": 4,
       "path": "bible/psalms/4.json",
       "hash": "813903dd822c8158cba1ea0c8979b8702cb8277b"
+    },
+    {
+      "key": "psalms/5",
+      "bookSlug": "psalms",
+      "chapter": 5,
+      "path": "bible/psalms/5.json",
+      "hash": "b22de833e45eeb9bf330e6881375daeb44b20b9e"
     },
     {
       "key": "revelation/1",
