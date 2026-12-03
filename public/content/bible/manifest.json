@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-02T08:30:36.739Z",
+  "generatedAt": "2026-12-03T10:53:41.368Z",
   "chapters": [
     {
       "key": "1john/1",
@@ -63,6 +63,13 @@
       "chapter": 4,
       "path": "bible/1peter/4.json",
       "hash": "a766c27f9564eb96c8f0f15d544d42e71904cfd8"
+    },
+    {
+      "key": "1peter/5",
+      "bookSlug": "1peter",
+      "chapter": 5,
+      "path": "bible/1peter/5.json",
+      "hash": "3e9458e408d52001786dc235a520f1463aa7842b"
     },
     {
       "key": "1samuel/1",
