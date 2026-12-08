@@ -1,1 +1,0 @@
-System.register(["./index-legacy-Ch5jFP5d.js"],function(e,r){"use strict";var t,s;return{setters:[e=>{t=e.m,s=e._}],execute:function(){e("B",t("Browser",{web:()=>s(()=>r.import("./web-legacy-DCrk_A28.js"),void 0).then(e=>new e.BrowserWeb)}))}}});
