@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T07:20:07.655Z",
+  "generatedAt": "2026-12-21T09:22:52.340Z",
   "chapters": [
     {
       "key": "1john/1",
@@ -497,6 +497,13 @@
       "chapter": 15,
       "path": "bible/2samuel/15.json",
       "hash": "6bd25e38c895d87b8edf8bebf704a13404d99fa5"
+    },
+    {
+      "key": "2samuel/16",
+      "bookSlug": "2samuel",
+      "chapter": 16,
+      "path": "bible/2samuel/16.json",
+      "hash": "84dcd16bf4e65085374c68601e0436cfb910599a"
     },
     {
       "key": "2thessalonians/1",
