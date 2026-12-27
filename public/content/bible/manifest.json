@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-18T12:01:12.008Z",
+  "generatedAt": "2026-12-27T11:48:37.534Z",
   "chapters": [
     {
       "key": "1john/1",
@@ -35,6 +35,41 @@
       "chapter": 5,
       "path": "bible/1john/5.json",
       "hash": "86294af04d35885b2914bf47b34968ae758c67e7"
+    },
+    {
+      "key": "1peter/1",
+      "bookSlug": "1peter",
+      "chapter": 1,
+      "path": "bible/1peter/1.json",
+      "hash": "6af8afbb0abb60354c65f00d4b8590330b863f85"
+    },
+    {
+      "key": "1peter/2",
+      "bookSlug": "1peter",
+      "chapter": 2,
+      "path": "bible/1peter/2.json",
+      "hash": "165f7e89ea242117842f8d941065d71fa65b39bd"
+    },
+    {
+      "key": "1peter/3",
+      "bookSlug": "1peter",
+      "chapter": 3,
+      "path": "bible/1peter/3.json",
+      "hash": "f183d4ce927f1ed1112aa20a8f4fa1cefe8bd54e"
+    },
+    {
+      "key": "1peter/4",
+      "bookSlug": "1peter",
+      "chapter": 4,
+      "path": "bible/1peter/4.json",
+      "hash": "a766c27f9564eb96c8f0f15d544d42e71904cfd8"
+    },
+    {
+      "key": "1peter/5",
+      "bookSlug": "1peter",
+      "chapter": 5,
+      "path": "bible/1peter/5.json",
+      "hash": "3e9458e408d52001786dc235a520f1463aa7842b"
     },
     {
       "key": "1samuel/1",
@@ -219,6 +254,41 @@
       "hash": "98cce26a51f31caf0067afc35108255b5947fd46"
     },
     {
+      "key": "1samuel/27",
+      "bookSlug": "1samuel",
+      "chapter": 27,
+      "path": "bible/1samuel/27.json",
+      "hash": "5e5aec98063d524d9e2b93a53dd692a7c124630c"
+    },
+    {
+      "key": "1samuel/28",
+      "bookSlug": "1samuel",
+      "chapter": 28,
+      "path": "bible/1samuel/28.json",
+      "hash": "bb4c02779aeb85b5e5242c31d7fc41b9eb27c272"
+    },
+    {
+      "key": "1samuel/29",
+      "bookSlug": "1samuel",
+      "chapter": 29,
+      "path": "bible/1samuel/29.json",
+      "hash": "212b9172f0459a00e8906301cbd57566e90ab3ac"
+    },
+    {
+      "key": "1samuel/30",
+      "bookSlug": "1samuel",
+      "chapter": 30,
+      "path": "bible/1samuel/30.json",
+      "hash": "883e9c977aa5dc9a63a7ece9bbb9ab693c44f727"
+    },
+    {
+      "key": "1samuel/31",
+      "bookSlug": "1samuel",
+      "chapter": 31,
+      "path": "bible/1samuel/31.json",
+      "hash": "017e9458d24b40a6441e49857eaacd5b984b9f18"
+    },
+    {
       "key": "1thessalonians/1",
       "bookSlug": "1thessalonians",
       "chapter": 1,
@@ -322,6 +392,174 @@
       "chapter": 3,
       "path": "bible/2peter/3.json",
       "hash": "e01f5675dd04038a505123ab1a5ebad08da1839f"
+    },
+    {
+      "key": "2samuel/1",
+      "bookSlug": "2samuel",
+      "chapter": 1,
+      "path": "bible/2samuel/1.json",
+      "hash": "ea875cad28c3337a745ea5222da6b9cb5664df41"
+    },
+    {
+      "key": "2samuel/2",
+      "bookSlug": "2samuel",
+      "chapter": 2,
+      "path": "bible/2samuel/2.json",
+      "hash": "5cf706291414ce0983c91c4402c3633effe78417"
+    },
+    {
+      "key": "2samuel/3",
+      "bookSlug": "2samuel",
+      "chapter": 3,
+      "path": "bible/2samuel/3.json",
+      "hash": "5645efb0e4ec36cfa55597acc89eeca5e5e5abe9"
+    },
+    {
+      "key": "2samuel/4",
+      "bookSlug": "2samuel",
+      "chapter": 4,
+      "path": "bible/2samuel/4.json",
+      "hash": "a6359d589b9ded85e4b1cbeac611bb67e63cf0c0"
+    },
+    {
+      "key": "2samuel/5",
+      "bookSlug": "2samuel",
+      "chapter": 5,
+      "path": "bible/2samuel/5.json",
+      "hash": "3913acd242da8fc6a405978ca61a1ee8398ee909"
+    },
+    {
+      "key": "2samuel/6",
+      "bookSlug": "2samuel",
+      "chapter": 6,
+      "path": "bible/2samuel/6.json",
+      "hash": "5ae13d97aba1f519f1beed47ca7c659bfd37a0c7"
+    },
+    {
+      "key": "2samuel/7",
+      "bookSlug": "2samuel",
+      "chapter": 7,
+      "path": "bible/2samuel/7.json",
+      "hash": "7c9cf82541d8c92ec4365e6cb9712c18efd31218"
+    },
+    {
+      "key": "2samuel/8",
+      "bookSlug": "2samuel",
+      "chapter": 8,
+      "path": "bible/2samuel/8.json",
+      "hash": "bfb91c4a99553d7e4b52313ae00cf9dd56058b87"
+    },
+    {
+      "key": "2samuel/9",
+      "bookSlug": "2samuel",
+      "chapter": 9,
+      "path": "bible/2samuel/9.json",
+      "hash": "46aec365a0333feb601746616ca8483fa11a5ad3"
+    },
+    {
+      "key": "2samuel/10",
+      "bookSlug": "2samuel",
+      "chapter": 10,
+      "path": "bible/2samuel/10.json",
+      "hash": "f1362abcc7c322d27980546b2b430196a1b971ec"
+    },
+    {
+      "key": "2samuel/11",
+      "bookSlug": "2samuel",
+      "chapter": 11,
+      "path": "bible/2samuel/11.json",
+      "hash": "85ef154bbeeec894118bab4e036ecd73259b73a3"
+    },
+    {
+      "key": "2samuel/12",
+      "bookSlug": "2samuel",
+      "chapter": 12,
+      "path": "bible/2samuel/12.json",
+      "hash": "a99618e2edcf0b2a1a3beb44835b32420557c7ff"
+    },
+    {
+      "key": "2samuel/13",
+      "bookSlug": "2samuel",
+      "chapter": 13,
+      "path": "bible/2samuel/13.json",
+      "hash": "0c1f4bfc525ba986c431ba26cfdec68da9b252f5"
+    },
+    {
+      "key": "2samuel/14",
+      "bookSlug": "2samuel",
+      "chapter": 14,
+      "path": "bible/2samuel/14.json",
+      "hash": "d0b53e35e300e8116b62517d4d6d9a26c0e7e392"
+    },
+    {
+      "key": "2samuel/15",
+      "bookSlug": "2samuel",
+      "chapter": 15,
+      "path": "bible/2samuel/15.json",
+      "hash": "6bd25e38c895d87b8edf8bebf704a13404d99fa5"
+    },
+    {
+      "key": "2samuel/16",
+      "bookSlug": "2samuel",
+      "chapter": 16,
+      "path": "bible/2samuel/16.json",
+      "hash": "84dcd16bf4e65085374c68601e0436cfb910599a"
+    },
+    {
+      "key": "2samuel/17",
+      "bookSlug": "2samuel",
+      "chapter": 17,
+      "path": "bible/2samuel/17.json",
+      "hash": "059649ed79454e112512e7b2b3ae67619ee36c76"
+    },
+    {
+      "key": "2samuel/18",
+      "bookSlug": "2samuel",
+      "chapter": 18,
+      "path": "bible/2samuel/18.json",
+      "hash": "d097a4f82f24bced946a43b8813b613beefd5b30"
+    },
+    {
+      "key": "2samuel/19",
+      "bookSlug": "2samuel",
+      "chapter": 19,
+      "path": "bible/2samuel/19.json",
+      "hash": "e886b065f54447c39d5965c7cff5d8c00a288a70"
+    },
+    {
+      "key": "2samuel/20",
+      "bookSlug": "2samuel",
+      "chapter": 20,
+      "path": "bible/2samuel/20.json",
+      "hash": "7686c6be664d3a825daef3a3469765942ab4c61f"
+    },
+    {
+      "key": "2samuel/21",
+      "bookSlug": "2samuel",
+      "chapter": 21,
+      "path": "bible/2samuel/21.json",
+      "hash": "77229cf9099aa5d5366a8f94b4e19746d56b8d2c"
+    },
+    {
+      "key": "2samuel/22",
+      "bookSlug": "2samuel",
+      "chapter": 22,
+      "path": "bible/2samuel/22.json",
+      "hash": "e0c8c49fe3dacd6b4e3f6f5ddf8c611752fadbe2"
+    },
+    {
+      "key": "2samuel/23",
+      "bookSlug": "2samuel",
+      "chapter": 23,
+      "path": "bible/2samuel/23.json",
+      "hash": "83810a745601498f4c40fb88fd1d10c34b7dd3e9"
+    },
+    {
+      "key": "2samuel/24",
+      "bookSlug": "2samuel",
+      "chapter": 24,
+      "path": "bible/2samuel/24.json",
+      "hash": "65d99cf38e0e3227332aa7e232666278e1969865"
     },
     {
       "key": "2thessalonians/1",
@@ -945,6 +1183,41 @@
       "chapter": 13,
       "path": "bible/hebrews/13.json",
       "hash": "2cc3c9d7c992ee2d10364778d24579a96ef5a5ce"
+    },
+    {
+      "key": "james/1",
+      "bookSlug": "james",
+      "chapter": 1,
+      "path": "bible/james/1.json",
+      "hash": "1c19546b1780249616b93fa2b0dcfc356f4f9da6"
+    },
+    {
+      "key": "james/2",
+      "bookSlug": "james",
+      "chapter": 2,
+      "path": "bible/james/2.json",
+      "hash": "a05fe58da68e83254b696d290d10c1e870118479"
+    },
+    {
+      "key": "james/3",
+      "bookSlug": "james",
+      "chapter": 3,
+      "path": "bible/james/3.json",
+      "hash": "b01d8016d3bceda62683d3f2834f7b08068ee737"
+    },
+    {
+      "key": "james/4",
+      "bookSlug": "james",
+      "chapter": 4,
+      "path": "bible/james/4.json",
+      "hash": "e3468279841ade34ab272cc7fc55e97f1afa3616"
+    },
+    {
+      "key": "james/5",
+      "bookSlug": "james",
+      "chapter": 5,
+      "path": "bible/james/5.json",
+      "hash": "898453de500194e302fb8c6d51ab0117ebecf020"
     },
     {
       "key": "john/1",
@@ -2221,6 +2494,13 @@
       "hash": "e909b1b1cb915abddf33320ac8724eb26c7df545"
     },
     {
+      "key": "obadiah/1",
+      "bookSlug": "obadiah",
+      "chapter": 1,
+      "path": "bible/obadiah/1.json",
+      "hash": "80939432de210775a191a6c6aa9effb03491ba77"
+    },
+    {
       "key": "philemon/1",
       "bookSlug": "philemon",
       "chapter": 1,
@@ -2247,6 +2527,55 @@
       "chapter": 3,
       "path": "bible/psalms/3.json",
       "hash": "03baf636c55ae2dcb5491064764d682945d395e4"
+    },
+    {
+      "key": "psalms/4",
+      "bookSlug": "psalms",
+      "chapter": 4,
+      "path": "bible/psalms/4.json",
+      "hash": "813903dd822c8158cba1ea0c8979b8702cb8277b"
+    },
+    {
+      "key": "psalms/5",
+      "bookSlug": "psalms",
+      "chapter": 5,
+      "path": "bible/psalms/5.json",
+      "hash": "b22de833e45eeb9bf330e6881375daeb44b20b9e"
+    },
+    {
+      "key": "psalms/6",
+      "bookSlug": "psalms",
+      "chapter": 6,
+      "path": "bible/psalms/6.json",
+      "hash": "a8fd6c6301fee584078e71a08d70ae5af7456189"
+    },
+    {
+      "key": "psalms/7",
+      "bookSlug": "psalms",
+      "chapter": 7,
+      "path": "bible/psalms/7.json",
+      "hash": "63e235946537269d857341871465339b6a7281c9"
+    },
+    {
+      "key": "psalms/8",
+      "bookSlug": "psalms",
+      "chapter": 8,
+      "path": "bible/psalms/8.json",
+      "hash": "e347e3cc2f4017ed18975d75e8c3239334bf3eb5"
+    },
+    {
+      "key": "psalms/9",
+      "bookSlug": "psalms",
+      "chapter": 9,
+      "path": "bible/psalms/9.json",
+      "hash": "f124b747d5880331bf062dcb4879ace658ffebe0"
+    },
+    {
+      "key": "psalms/10",
+      "bookSlug": "psalms",
+      "chapter": 10,
+      "path": "bible/psalms/10.json",
+      "hash": "b85e03073d56e54fe90adf912183fa80af561048"
     },
     {
       "key": "revelation/1",
