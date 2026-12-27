@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T07:23:33.512Z",
+  "generatedAt": "2026-12-27T11:39:06.249Z",
   "chapters": [
     {
       "key": "1john/1",
@@ -2541,6 +2541,41 @@
       "chapter": 5,
       "path": "bible/psalms/5.json",
       "hash": "b22de833e45eeb9bf330e6881375daeb44b20b9e"
+    },
+    {
+      "key": "psalms/6",
+      "bookSlug": "psalms",
+      "chapter": 6,
+      "path": "bible/psalms/6.json",
+      "hash": "a8fd6c6301fee584078e71a08d70ae5af7456189"
+    },
+    {
+      "key": "psalms/7",
+      "bookSlug": "psalms",
+      "chapter": 7,
+      "path": "bible/psalms/7.json",
+      "hash": "63e235946537269d857341871465339b6a7281c9"
+    },
+    {
+      "key": "psalms/8",
+      "bookSlug": "psalms",
+      "chapter": 8,
+      "path": "bible/psalms/8.json",
+      "hash": "e347e3cc2f4017ed18975d75e8c3239334bf3eb5"
+    },
+    {
+      "key": "psalms/9",
+      "bookSlug": "psalms",
+      "chapter": 9,
+      "path": "bible/psalms/9.json",
+      "hash": "f124b747d5880331bf062dcb4879ace658ffebe0"
+    },
+    {
+      "key": "psalms/10",
+      "bookSlug": "psalms",
+      "chapter": 10,
+      "path": "bible/psalms/10.json",
+      "hash": "b85e03073d56e54fe90adf912183fa80af561048"
     },
     {
       "key": "revelation/1",
