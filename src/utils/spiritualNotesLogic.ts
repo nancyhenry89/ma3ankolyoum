@@ -63,4 +63,10 @@ function pad(n: number) {
     if (d < 0) return { overdue: false, daysSince: 0 }; // debug future safety
     return { overdue: d >= 30, daysSince: d };
   }
-  
+
+/** A daily habit is due the day after its creation or its latest completion. */
+export function isPersonalHabitDue(days: string[], createdOn: string, today: string) {
+  const mostRecent = lastDoneISO(days.filter(day => day <= today))
+  const anchor = mostRecent ?? createdOn
+  return diffDaysISO(anchor, today) >= 1
+}

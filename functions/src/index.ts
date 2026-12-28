@@ -21,3 +21,5 @@ export const hiddenGroupsWhoAmI = onCall(
     };
   }
 );
+
+export { bibleCompetition, notifyBibleRoundFinished } from "./bibleGroups";

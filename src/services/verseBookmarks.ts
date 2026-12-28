@@ -106,7 +106,7 @@ export function listenTopBookmarkedVerses(
 }
 
 // ✅ Toggle bookmark (MVP: نفس reactions: voters map + count)
-export async function toggleVerseBookmark(v: VerseRef) {
+export async function setVerseBookmark(v: VerseRef, marked: boolean) {
   const anonId = getAnonId()
 
   const cRef = doc(db, 'verse_bookmark_counts', countDocId(v.bookKey, v.chapter, v.verse))
@@ -121,7 +121,9 @@ export async function toggleVerseBookmark(v: VerseRef) {
 
     const already = !!voters[anonId]
 
-    if (already) {
+    if (already === marked) return
+
+    if (!marked) {
       // remove
       voters[anonId] = false
       tx.set(

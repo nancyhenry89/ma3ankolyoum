@@ -1,3 +1,6 @@
+import { demoContent } from '@/config/demoContent'
+import { Capacitor } from '@capacitor/core'
+import type { ContentLanguage } from '@/config/dailySources'
 import {
   readChapterCache,
   writeChapterCache,
@@ -5,10 +8,17 @@ import {
   writeChapterHash
 } from '@/utils/chapterCache'
 
-const CONTENT_BASE =
-  import.meta.env.DEV
-    ? `${import.meta.env.BASE_URL}content`.replace(/\/$/, '')
-    : 'https://nancyhenry89.github.io/ma3ankolyoum/content'
+const CONTENT_BASE = Capacitor.isNativePlatform()
+  ? 'https://nancyhenry89.github.io/ma3ankolyoum/content'
+  : `${import.meta.env.BASE_URL}content`.replace(/\/$/, '')
+
+function source(language: ContentLanguage) {
+  return language === 'en' ? 'bible-en' : 'bible'
+}
+
+function cacheBook(book: string, language: ContentLanguage) {
+  return language === 'en' ? `${demoContent('') ? 'demo-en' : 'en'}:${book}` : book
+}
 
 type BibleManifestItem = {
   key: string
@@ -23,14 +33,21 @@ type BibleManifest = {
   chapters: BibleManifestItem[]
 }
 
-let manifestMemory: BibleManifest | null = null
+const manifestRequests = new Map<ContentLanguage, Promise<BibleManifest | null>>()
+const recentManifests = new Map<ContentLanguage, { manifest: BibleManifest; fetchedAt: number }>()
 
 function normalizeBookKey(bookKey: string) {
   return String(bookKey || '').trim().toLowerCase()
 }
 
-function chapterUrl(item: BibleManifestItem) {
-  return `${CONTENT_BASE}/${item.path}`
+function contentBase(language: ContentLanguage) {
+  return language === 'en'
+    ? demoContent('')?.replace(/\/$/, '') ?? CONTENT_BASE
+    : CONTENT_BASE
+}
+
+function chapterUrl(item: BibleManifestItem, language: ContentLanguage) {
+  return `${contentBase(language)}/${item.path}`
 }
 
 function isValidChapter(json: any) {
@@ -41,10 +58,23 @@ function isValidChapter(json: any) {
   )
 }
 
-async function fetchManifest(): Promise<BibleManifest | null> {
+function fetchManifest(language: ContentLanguage) {
+  const recent = recentManifests.get(language)
+  if (recent && Date.now() - recent.fetchedAt < 30000) return Promise.resolve(recent.manifest)
+  const pending = manifestRequests.get(language)
+  if (pending) return pending
+  const request = loadManifest(language).finally(() => manifestRequests.delete(language))
+  manifestRequests.set(language, request)
+  return request
+}
+
+async function loadManifest(language: ContentLanguage): Promise<BibleManifest | null> {
+  const cacheKey = language === 'en'
+    ? (demoContent('') ? 'mk_bible_manifest_demo_en_v2' : 'mk_bible_manifest_en_v2')
+    : 'mk_bible_manifest_v2'
   try {
     const res = await fetch(
-      `${CONTENT_BASE}/bible/manifest.json?t=${Date.now()}`,
+      `${contentBase(language)}/${source(language)}/manifest.json?t=${Date.now()}`,
       { cache: 'no-store' }
     )
 
@@ -56,11 +86,11 @@ async function fetchManifest(): Promise<BibleManifest | null> {
       throw new Error('Invalid manifest')
     }
 
-    manifestMemory = json
+    recentManifests.set(language, { manifest: json, fetchedAt: Date.now() })
 
     try {
       localStorage.setItem(
-        'mk_bible_manifest_v2',
+        cacheKey,
         JSON.stringify(json)
       )
     } catch {}
@@ -71,7 +101,7 @@ async function fetchManifest(): Promise<BibleManifest | null> {
 
     try {
       const cached =
-        localStorage.getItem('mk_bible_manifest_v2')
+        localStorage.getItem(cacheKey)
 
       return cached ? JSON.parse(cached) : null
     } catch {
@@ -98,8 +128,8 @@ function findManifestItem(
   )
 }
 
-async function downloadChapter(item: BibleManifestItem) {
-  const url = `${chapterUrl(item)}?h=${encodeURIComponent(item.hash)}`
+async function downloadChapter(item: BibleManifestItem, language: ContentLanguage) {
+  const url = `${chapterUrl(item, language)}?h=${encodeURIComponent(item.hash)}`
 
   const res = await fetch(url, {
     cache: 'no-store'
@@ -117,13 +147,13 @@ async function downloadChapter(item: BibleManifestItem) {
 
   // Only save AFTER we know the JSON is valid
   writeChapterCache(
-    item.bookSlug,
+    cacheBook(item.bookSlug, language),
     item.chapter,
     json
   )
 
   writeChapterHash(
-    item.bookSlug,
+    cacheBook(item.bookSlug, language),
     item.chapter,
     item.hash
   )
@@ -139,17 +169,18 @@ async function downloadChapter(item: BibleManifestItem) {
  */
 export async function getBibleChapter(
   bookKey: string,
-  chapter: number
+  chapter: number,
+  language: ContentLanguage = 'ar'
 ) {
   const cached =
-    readChapterCache(bookKey, chapter)
+    readChapterCache(cacheBook(bookKey, language), chapter)
 
   if (cached && isValidChapter(cached)) {
     return cached
   }
 
   // No local copy -> must try network
-  const manifest = await fetchManifest()
+  const manifest = await fetchManifest(language)
 
   const item =
     findManifestItem(
@@ -162,7 +193,7 @@ export async function getBibleChapter(
     throw new Error('Chapter not available')
   }
 
-  return await downloadChapter(item)
+  return await downloadChapter(item, language)
 }
 
 /**
@@ -177,10 +208,11 @@ export async function getBibleChapter(
  */
 export async function updateBibleChapter(
   bookKey: string,
-  chapter: number
+  chapter: number,
+  language: ContentLanguage = 'ar'
 ) {
   try {
-    const manifest = await fetchManifest()
+    const manifest = await fetchManifest(language)
 
     if (!manifest) return null
 
@@ -194,10 +226,10 @@ export async function updateBibleChapter(
     if (!item) return null
 
     const cached =
-      readChapterCache(bookKey, chapter)
+      readChapterCache(cacheBook(bookKey, language), chapter)
 
     const localHash =
-      readChapterHash(bookKey, chapter)
+      readChapterHash(cacheBook(bookKey, language), chapter)
 
     if (
       cached &&
@@ -207,7 +239,7 @@ export async function updateBibleChapter(
       return null
     }
 
-    return await downloadChapter(item)
+    return await downloadChapter(item, language)
   } catch (e) {
     // Background update failure should NEVER
     // break reading.
@@ -224,17 +256,18 @@ export async function updateBibleChapter(
 
 export async function isChapterAvailableOfflineAware(
   bookKey: string,
-  chapter: number
+  chapter: number,
+  language: ContentLanguage = 'ar'
 ) {
   const cached =
-    readChapterCache(bookKey, chapter)
+    readChapterCache(cacheBook(bookKey, language), chapter)
 
   if (cached && isValidChapter(cached)) {
     return true
   }
 
   try {
-    const manifest = await fetchManifest()
+    const manifest = await fetchManifest(language)
 
     return !!findManifestItem(
       manifest,
@@ -245,19 +278,19 @@ export async function isChapterAvailableOfflineAware(
     return false
   }
 }
-export async function syncBibleOffline() {
+export async function syncBibleOffline(language: ContentLanguage = 'ar') {
   try {
-    const manifest = await fetchManifest()
+    const manifest = await fetchManifest(language)
     if (!manifest) return
 
     for (const item of manifest.chapters) {
       const cached = readChapterCache(
-        item.bookSlug,
+        cacheBook(item.bookSlug, language),
         item.chapter
       )
 
       const localHash = readChapterHash(
-        item.bookSlug,
+        cacheBook(item.bookSlug, language),
         item.chapter
       )
 
@@ -271,7 +304,7 @@ export async function syncBibleOffline() {
       }
 
       try {
-        await downloadChapter(item)
+        await downloadChapter(item, language)
       } catch (e) {
         console.warn(
           'Failed to cache chapter',

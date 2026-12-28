@@ -25,6 +25,10 @@ const routes: Array<RouteRecordRaw> = [
       { path: 'noor-alalam', name: 'NoorAlAlam', component: () => import('@/views/NourAlAlamPage.vue') },
       { path: 'coptic-words', name: 'CopticWords', component: () => import('@/views/CopticWordsPage.vue') },
       { path: 'notes', name: 'Notes', component: () => import('@/views/NotesPage.vue') },
+      { path: 'account', name: 'Account', component: () => import('@/views/AccountPage.vue') },
+      { path: 'shared-notes', name: 'SharedNotes', component: () => import('@/views/SharedNotesPage.vue') },
+      { path: 'shared-notes/:id', name: 'SharedNoteThread', component: () => import('@/views/SharedNotesPage.vue') },
+      { path: 'bible-groups', name: 'BibleGroups', component: () => import('@/views/BibleGroupsPage.vue') },
 
       // Pages from Home navigations
       { path: 'chapter/:bookKey/:chapter', name: 'Chapter', component: () => import('@/views/ChapterPage.vue') },

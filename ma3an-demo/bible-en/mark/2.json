@@ -1,0 +1,8 @@
+{
+  "bookKey": "Mark",
+  "bookName": "Mark",
+  "chapter": 2,
+  "chapterTitle": "Second English chapter sample",
+  "sections": [{ "title": "Second chapter heading", "fromVerse": 1, "toVerse": 1 }],
+  "verses": [{ "n": 1, "t": "Sample text for the cross-reference target." }]
+}

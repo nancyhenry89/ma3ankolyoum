@@ -71,7 +71,7 @@
             </div>
   
             <div v-else-if="calendarError" class="message" role="alert">
-              {{ arabic ? 'تعذّر تحميل البيانات. تأكدي من الاتصال بالإنترنت.' : 'Unable to load data. Check your internet connection.' }}
+              {{ arabic ? 'تعذّر تحميل البيانات. يُرجى التحقق من الاتصال بالإنترنت.' : 'Unable to load data. Check your internet connection.' }}
             </div>
   
             <FastingDayDetails

@@ -50,6 +50,15 @@
 
       <!-- Bottom list -->
       <ion-list class="mkMenuList">
+        <ion-item v-if="accountsEnabled" button @click="go('/tabs/account')" class="mkMenuItem">
+          <ion-label class="mkMenuLabel">{{ isArabic ? 'حسابي' : 'My account' }}</ion-label>
+        </ion-item>
+        <ion-item v-if="accountsEnabled" button @click="go('/tabs/shared-notes')" class="mkMenuItem">
+          <ion-label class="mkMenuLabel">{{ isArabic ? 'الملاحظات المشاركة' : 'Shared notes' }}</ion-label>
+        </ion-item>
+        <ion-item v-if="accountsEnabled" button @click="go('/tabs/bible-groups')" class="mkMenuItem">
+          <ion-label class="mkMenuLabel">{{ isArabic ? 'مسابقات الكتاب' : 'Bible competitions' }}</ion-label>
+        </ion-item>
         <ion-item v-if="!isArabic" button @click="go('/coptic-words')" class="mkMenuItem mkMenuItem--en">
           <ion-icon :icon="chatbubbleEllipsesOutline" slot="start" class="mkMenuIcon" />
           <ion-label class="mkMenuLabel mkMenuLabel--en">Coptic words up to today</ion-label>
@@ -93,6 +102,7 @@
   
   import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
   import { useRouter } from 'vue-router'
+  import { accountsEnabled } from '@/services/accountAuth'
 
   import {
     bookOutline,

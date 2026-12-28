@@ -1,89 +1,61 @@
 export type SavedVerse = {
-    bookKey: string
-    bookName: string
-    chapter: number
-    verse: number
-    text: string
-    note?: string        // ✅ ملاحظة المستخدم
-    savedAt: number
+  bookKey: string
+  bookName: string
+  chapter: number
+  verse: number
+  text: string
+  note?: string
+  language?: 'ar' | 'en'
+  bookmarked?: boolean
+  savedAt: number
+}
+
+type VerseEntry = Omit<SavedVerse, 'savedAt'>
+const LS_KEY = 'mk_saved_verses_v1'
+
+function readAll(): SavedVerse[] {
+  try {
+    const items: unknown = JSON.parse(localStorage.getItem(LS_KEY) ?? '[]')
+    return Array.isArray(items) ? items : []
+  } catch {
+    return []
   }
-  
-  
-  const LS_KEY = 'mk_saved_verses_v1'
-  
-  function readAll(): SavedVerse[] {
-    try {
-      const raw = localStorage.getItem(LS_KEY)
-      const arr = raw ? JSON.parse(raw) : []
-      return Array.isArray(arr) ? arr : []
-    } catch {
-      return []
-    }
-  }
-  
-  function writeAll(list: SavedVerse[]) {
-    localStorage.setItem(LS_KEY, JSON.stringify(list))
-  }
-  
-  export function listSavedVerses(): SavedVerse[] {
-    // newest first
-    return readAll().sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0))
-  }
-  
-  export function isVerseSaved(bookKey: string, chapter: number, verse: number): boolean {
-    const b = (bookKey || '').toLowerCase()
-    return readAll().some(v =>
-      (v.bookKey || '').toLowerCase() === b &&
-      Number(v.chapter) === Number(chapter) &&
-      Number(v.verse) === Number(verse)
-    )
-  }
-  
-  export function toggleVerseSaved(entry: Omit<SavedVerse, 'savedAt'>): boolean {
-    const list = readAll()
-    const b = (entry.bookKey || '').toLowerCase()
-  
-    const idx = list.findIndex(v =>
-      (v.bookKey || '').toLowerCase() === b &&
-      Number(v.chapter) === Number(entry.chapter) &&
-      Number(v.verse) === Number(entry.verse)
-    )
-  
-    if (idx >= 0) {
-      list.splice(idx, 1)
-      writeAll(list)
-      return false // now removed
-    } else {
-      list.unshift({ ...entry, savedAt: Date.now() })
-      writeAll(list)
-      return true // now saved
-    }
-  }
-  export function upsertVerseNote(
-  entry: Omit<SavedVerse, 'savedAt'>
-) {
+}
+
+function writeAll(list: SavedVerse[]) {
+  localStorage.setItem(LS_KEY, JSON.stringify(list))
+}
+
+function matches(entry: SavedVerse, bookKey: string, chapter: number, verse: number) {
+  return entry.bookKey.toLowerCase() === bookKey.toLowerCase()
+    && Number(entry.chapter) === chapter && Number(entry.verse) === verse
+}
+
+export function listSavedVerses(): SavedVerse[] {
+  return readAll().sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0))
+}
+
+export function isVerseSaved(bookKey: string, chapter: number, verse: number): boolean {
+  return readAll().some(item => matches(item, bookKey, chapter, verse) && item.bookmarked !== false)
+}
+
+export function setVerseSaved(entry: VerseEntry, bookmarked: boolean) {
   const list = readAll()
-  const b = entry.bookKey.toLowerCase()
+  const index = list.findIndex(item => matches(item, entry.bookKey, entry.chapter, entry.verse))
+  const existing = list[index]
+  const note = entry.note ?? existing?.note
 
-  const idx = list.findIndex(v =>
-    v.bookKey.toLowerCase() === b &&
-    v.chapter === entry.chapter &&
-    v.verse === entry.verse
-  )
-
-  if (idx >= 0) {
-    // update note / text
-    list[idx] = {
-      ...list[idx],
-      note: entry.note,
-      text: entry.text
-    }
-  } else {
-    list.unshift({
-      ...entry,
-      savedAt: Date.now()
-    })
+  if (bookmarked || note?.trim()) {
+    const updated = { ...existing, ...entry, bookmarked, note, savedAt: existing?.savedAt ?? Date.now() }
+    if (existing) list[index] = updated
+    else list.unshift(updated)
+  } else if (existing) {
+    list.splice(index, 1)
   }
-
   writeAll(list)
+}
+
+export function upsertVerseNote(entry: VerseEntry) {
+  const bookmarked = isVerseSaved(entry.bookKey, entry.chapter, entry.verse)
+  setVerseSaved(entry, bookmarked)
 }

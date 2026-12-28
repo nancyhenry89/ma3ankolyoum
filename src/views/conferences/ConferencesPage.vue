@@ -143,7 +143,7 @@
             <div v-if="!joinedConferences.length" class="empty">
               <div class="empty-icon">🎟️</div>
               <h2>لم تنضمي لأي مؤتمر بعد</h2>
-              <p>اضغطي على زر الانضمام وأدخلي كود المؤتمر وكلمة المرور.</p>
+              <p>للانضمام، يُرجى إدخال كود المؤتمر وكلمة المرور.</p>
   
               <ion-button expand="block" class="join-btn" @click="goJoin">
                 الانضمام لمؤتمر

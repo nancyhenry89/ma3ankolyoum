@@ -1,7 +1,7 @@
 // src/lib/firebase.ts
 import { initializeApp } from "firebase/app";
-import { getFirestore } from "firebase/firestore";
-import { getAuth, signInAnonymously } from "firebase/auth";
+import { connectFirestoreEmulator, getFirestore } from "firebase/firestore";
+import { connectAuthEmulator, getAuth, signInAnonymously } from "firebase/auth";
 import { Capacitor } from "@capacitor/core";
 
 import { initializeAppCheck, ReCaptchaV3Provider } from "firebase/app-check";
@@ -16,17 +16,25 @@ const firebaseConfig = {
   measurementId: "G-XCRSJZ6EFT",
 };
 
-const app = initializeApp(firebaseConfig);
+const accountEmulator = import.meta.env.DEV && import.meta.env.VITE_MA3AN_ACCOUNT_EMULATOR === "true";
+const app = initializeApp(accountEmulator
+  ? { projectId: "demo-ma3an-accounts", apiKey: "demo-ma3an-accounts", appId: "demo-ma3an-accounts" }
+  : firebaseConfig);
 
 export const db = getFirestore(app);
 export const auth = getAuth(app);
+
+if (accountEmulator) {
+  connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
+  connectFirestoreEmulator(db, "127.0.0.1", 8080);
+}
 
 let appCheckStarted = false;
 
 // ✅ Web only: App Check (reCAPTCHA v3 SITE KEY)
 export function initAppCheckWeb() {
   const isWeb = !Capacitor.isNativePlatform();
-  if (!isWeb || appCheckStarted) return;
+  if (accountEmulator || !isWeb || appCheckStarted) return;
 
   appCheckStarted = true;
 
@@ -43,6 +51,7 @@ export function initAppCheckWeb() {
 // ✅ ensure auth exists
 export async function ensureAnonAuth() {
   try {
+    await auth.authStateReady();
     if (auth.currentUser) return auth.currentUser;
     const res = await signInAnonymously(auth);
     return res.user;

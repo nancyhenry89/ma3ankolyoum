@@ -47,16 +47,18 @@
       </section>
   
       <section
-        v-if="day.reflection[language]"
+        v-if="day.reflection[language] || day.reflectionImage?.[language]"
         class="details-card reflection"
       >
         <h3>{{ arabic ? 'تأمل اليوم' : 'Daily reflection' }}</h3>
-        <p>{{ day.reflection[language] }}</p>
+        <p v-if="day.reflection[language]">{{ day.reflection[language] }}</p>
+        <DailyContentImage :src="day.reflectionImage?.[language]" :alt="day.reflectionImageAlt?.[language]" />
       </section>
     </div>
   </template>
   
   <script setup lang="ts">
+  import DailyContentImage from '@/components/DailyContentImage.vue'
   import { computed } from 'vue'
   import type { CalendarDay } from '@/config/calendar'
   

@@ -98,6 +98,10 @@ const COPTIC_AUDIO_BASE = computed(() => {
 
 const isLoading = ref(false)
 const items = ref<CopticItem[]>([])
+function getShareWords() {
+  return items.value.map(({ coptic, meaning }) => ({ coptic, meaning }))
+}
+defineExpose({ getShareWords })
 const isOpen = ref(true)
 
 /* =========================

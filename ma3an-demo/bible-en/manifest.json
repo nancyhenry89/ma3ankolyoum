@@ -1,0 +1,26 @@
+{
+  "generatedAt": "2027-01-01T00:00:00Z",
+  "chapters": [
+    {
+      "key": "mark/1",
+      "bookSlug": "mark",
+      "chapter": 1,
+      "path": "bible-en/mark/1.json",
+      "hash": "ffc77f2dc40717d90d09bebac543bf8f9c6c69bd7c3f3434f050fdc5f8bc2159"
+    },
+    {
+      "key": "mark/2",
+      "bookSlug": "mark",
+      "chapter": 2,
+      "path": "bible-en/mark/2.json",
+      "hash": "3a25e726cdb12f0a4c3a75df3fd959d6976324fbb923be072d388b9db7f4ff59"
+    },
+    {
+      "key": "psalms/1",
+      "bookSlug": "psalms",
+      "chapter": 1,
+      "path": "bible-en/psalms/1.json",
+      "hash": "10147c52da4393a17ef066780f40f4b72a05dcf2ef0c8724789940f2f6221676"
+    }
+  ]
+}

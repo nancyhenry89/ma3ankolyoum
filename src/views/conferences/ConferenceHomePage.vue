@@ -64,7 +64,7 @@
   
             <div class="section-title">
               <h2>محتوى المؤتمر</h2>
-              <span>اختاري القسم</span>
+              <span>اختيار القسم</span>
             </div>
   
             <div class="grid">

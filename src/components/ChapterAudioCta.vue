@@ -1,18 +1,20 @@
 <!-- src/components/ChapterAudioCta.vue -->
 <template>
-    <div class="mkAudioWrap" dir="rtl" lang="ar">
+    <div class="mkAudioWrap" :dir="language === 'en' ? 'ltr' : 'rtl'" :lang="language ?? 'ar'">
       <!-- CTA -->
-      <button class="mkAudioBtn" type="button" @click="openPlayer">
+      <button class="mkAudioBtn" type="button" :disabled="!available" @click="openPlayer">
         <div class="mkAudioLeft">
           <div class="mkAudioIcon">🎧</div>
           <div class="mkAudioTxt">
-            <div class="mkAudioTitle">الإصحاح مسموع</div>
+            <div class="mkAudioTitle">{{ language === 'en' ? 'Audio chapter' : 'الإصحاح مسموع' }}</div>
             <div class="mkAudioSub">{{ bookLabel }} {{ chapter }}</div>
           </div>
         </div>
   
         <div class="mkAudioPill">
-          اضغط للتشغيل
+          {{ checking ? (language === 'en' ? 'Checking audio…' : 'جارٍ التحقق من الصوت…')
+            : available ? (language === 'en' ? 'Play' : 'اضغط للتشغيل')
+            : (language === 'en' ? 'Audio unavailable' : 'الصوت غير متاح') }}
           <span class="mkAudioDot" aria-hidden="true"></span>
         </div>
       </button>
@@ -22,11 +24,11 @@
         <div class="mkMiniInner">
           <div class="mkMiniHead">
             <div class="mkMiniMeta">
-              <div class="mkMiniTitle">🎧 الإصحاح مسموع</div>
+              <div class="mkMiniTitle">🎧 {{ language === 'en' ? 'Audio chapter' : 'الإصحاح مسموع' }}</div>
               <div class="mkMiniSub">{{ bookLabel }} {{ chapter }}</div>
             </div>
   
-            <button class="mkMiniClose" type="button" @click="closePlayer" aria-label="إغلاق المشغل">
+            <button class="mkMiniClose" type="button" @click="closePlayer" :aria-label="language === 'en' ? 'Close audio player' : 'إغلاق المشغل'">
               ✕
             </button>
           </div>
@@ -34,7 +36,7 @@
           <audio
             ref="audioEl"
             class="mkAudioPlayer"
-            :src="audioUrl"
+            :src="open ? audioUrl : undefined"
             controls
             preload="none"
             controlsList="nodownload"
@@ -42,7 +44,7 @@
           />
   
           <div v-if="error" class="mkAudioErr">
-           تعذر تشغيل الملف
+           {{ language === 'en' ? 'Unable to play audio' : 'تعذر تشغيل الملف' }}
           </div>
         </div>
       </div>
@@ -53,9 +55,11 @@
   </template>
   
   <script setup lang="ts">
-  import { computed, ref, nextTick } from "vue"
+  import { computed, ref, nextTick, watch } from "vue"
   
   const props = defineProps<{
+    language?: 'ar' | 'en'
+    source?: string
     bookSlug: string   // "mark"
     chapter: number    // 12
     baseUrl?: string   // default: https://audio.ma3ankolyoum.org
@@ -67,14 +71,52 @@
   const audioEl = ref<HTMLAudioElement | null>(null)
   
   const base = computed(() => (props.baseUrl || "https://audio.ma3ankolyoum.org").replace(/\/$/, ""))
-  const audioUrl = computed(() => `${base.value}/bible/${props.bookSlug}/${props.chapter}.mp3`)
+  const audioUrl = computed(() => {
+    const folder = props.language === 'en' ? 'bible-en' : 'bible'
+    return props.source || `${base.value}/${folder}/${props.bookSlug}/${props.chapter}.mp3`
+  })
+  const available = ref(false)
+  const checking = ref(false)
+  const availabilityCache = new Map<string, boolean>()
+  watch(audioUrl, async (url, _, onCleanup) => {
+    closePlayer()
+    error.value = false
+    available.value = false
+    checking.value = false
+    if (!url) return
+
+    const cached = availabilityCache.get(url)
+    if (cached !== undefined) {
+      available.value = cached
+      return
+    }
+
+    const controller = new AbortController()
+    onCleanup(() => controller.abort())
+    checking.value = true
+    try {
+      const response = await fetch(url, { method: 'HEAD', signal: controller.signal })
+      if (controller.signal.aborted) return
+      const missing = response.status === 404 || response.status === 410
+      const audioResponse = !response.headers.get('content-type')?.includes('text/html')
+      available.value = !missing && (!response.ok || audioResponse)
+      if (missing || response.ok) availabilityCache.set(url, available.value)
+    } catch {
+      // A media element can play cross-origin audio even when HEAD is blocked by CORS.
+      if (!controller.signal.aborted) available.value = true
+    } finally {
+      if (!controller.signal.aborted) checking.value = false
+    }
+  }, { immediate: true })
   const bookLabel = computed(() => props.bookLabel || props.bookSlug)
   
   function onError() {
     error.value = true
+    available.value = false
   }
   
   async function openPlayer() {
+    if (!available.value) return
     error.value = false
     open.value = true
   
@@ -122,7 +164,9 @@
     transition: transform .12s ease, box-shadow .12s ease, filter .12s ease;
   }
   
-  .mkAudioBtn:active{
+  .mkAudioBtn:disabled { opacity: 0.48; cursor: default; }
+
+  .mkAudioBtn:not(:disabled):active{
     transform: translateY(1px);
     filter: brightness(0.98);
   }

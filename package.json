@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "prepare:bible": "npm run prebuild && npm run generate:bible-manifest",
     "deploy-pages": "npm run build && rm -rf docs && cp -R dist docs && git add .",
     "prebuild": "rm -rf public/content && mkdir -p public/content && cp -R src/content/* public/content/",
     "preview": "vite preview",
@@ -16,6 +17,8 @@
     "build": "npm run generate:bible-manifest && vue-tsc && vite build"
   },
   "dependencies": {
+    "@capacitor-firebase/authentication": "^8.7.0",
+    "@capacitor-firebase/messaging": "^8.7.0",
     "@capacitor/android": "^8.0.0",
     "@capacitor/app": "8.0.0",
     "@capacitor/app-launcher": "^8.0.0",
@@ -27,7 +30,6 @@
     "@capacitor/keyboard": "8.0.0",
     "@capacitor/local-notifications": "^8.0.0",
     "@capacitor/preferences": "^8.0.0",
-    "@capacitor/push-notifications": "^8.1.3",
     "@capacitor/share": "^8.0.0",
     "@capacitor/status-bar": "8.0.0",
     "@ionic/vue": "^8.0.0",

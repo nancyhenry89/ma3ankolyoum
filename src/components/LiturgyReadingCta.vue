@@ -3,7 +3,7 @@
     type="button"
     class="liturgy-cta"
     v-bind="$attrs"
-    :dir="english ? 'rtl' : 'rtl'"
+    :dir="dir"
     @click="openReadings"
   >
     <span class="liturgy-cta-icon" aria-hidden="true">
@@ -11,7 +11,7 @@
     </span>
     <span class="liturgy-cta-copy">
       <strong>{{ english ? 'Liturgy Gospel' : 'إنجيل القداس' }}</strong>
-      <span v-if="gospelReference" class="liturgy-cta-reference" dir="rtl">
+      <span v-if="gospelReference" class="liturgy-cta-reference" :dir="dir">
         <bdi
           v-for="(part, index) in referenceParts(gospelReference)"
           :key="index"
@@ -24,69 +24,69 @@
   </button>
 
     <ion-modal :is-open="open" @didDismiss="closeReadings()" class="liturgy-modal">
-      <ion-header dir="rtl">
+      <ion-header :dir="dir">
         <ion-toolbar>
-          <ion-title>قراءات اليوم</ion-title>
+          <ion-title>{{ tr('قراءات اليوم', 'Daily readings') }}</ion-title>
           <ion-buttons slot="end">
-            <ion-button @click="open = false">إغلاق</ion-button>
+            <ion-button @click="open = false">{{ tr('إغلاق', 'Close') }}</ion-button>
           </ion-buttons>
         </ion-toolbar>
       </ion-header>
 
-      <ion-content dir="rtl">
+      <ion-content :dir="dir">
         <div class="readings ion-padding">
-          <div class="date-navigation" dir="rtl">
+          <div class="date-navigation" :dir="dir">
             <button
               class="day-arrow"
               type="button"
-              aria-label="اليوم السابق"
+              :aria-label="tr('اليوم السابق', 'Previous day')"
               :disabled="selectedDate <= minDate"
               @click="shiftDay(-1)"
             >
-              <ion-icon :icon="chevronForwardOutline" :flip-rtl="false" dir="rtl" aria-hidden="true" />
+              <ion-icon :icon="english ? chevronBackOutline : chevronForwardOutline" :flip-rtl="false" :dir="dir" aria-hidden="true" />
             </button>
 
             <button
               type="button"
               class="liturgy-date"
-              aria-label="اختيار تاريخ القراءة"
+              :aria-label="tr('اختيار تاريخ القراءة', 'Choose reading date')"
               @click="datePickerOpen = true"
             >
               <ion-icon :icon="calendarOutline" aria-hidden="true" />
               <span class="liturgy-date-copy">
                 <time :datetime="selectedDate">{{ gregorianDate }}</time>
                 <span v-if="copticDate">{{ copticDate }}</span>
-                <span v-else-if="copticLoading">جاري تحميل التاريخ القبطي…</span>
-                <span v-else>غير متاح</span>
+                <span v-else-if="copticLoading">{{ tr('جاري تحميل التاريخ القبطي…', 'Loading Coptic date…') }}</span>
+                <span v-else>{{ tr('غير متاح', 'Unavailable') }}</span>
               </span>
             </button>
 
             <button
               class="day-arrow"
               type="button"
-              aria-label="اليوم التالي"
+              :aria-label="tr('اليوم التالي', 'Next day')"
               :disabled="selectedDate >= maxDate"
               @click="shiftDay(1)"
             >
-              <ion-icon :icon="chevronBackOutline" :flip-rtl="false" dir="rtl" aria-hidden="true" />
+              <ion-icon :icon="english ? chevronForwardOutline : chevronBackOutline" :flip-rtl="false" :dir="dir" aria-hidden="true" />
             </button>
           </div>
 
-          <div v-if="selectedDate !== today" class="today-row">
-            <button class="today-button" type="button" @click="goToToday">اليوم</button>
+          <div v-if="today >= minDate && selectedDate !== today" class="today-row">
+            <button class="today-button" type="button" @click="goToToday">{{ tr('اليوم', 'Today') }}</button>
           </div>
 
-          <p v-if="loading" role="status">جاري تحميل القراءات…</p>
+          <p v-if="loading" role="status">{{ tr('جاري تحميل القراءات…', 'Loading readings…') }}</p>
 
           <template v-else-if="loadError">
-            <p role="status">تعذّر تحميل القراءات.</p>
+            <p role="status">{{ tr('تعذّر تحميل القراءات.', 'Unable to load the readings.') }}</p>
             <ion-button fill="outline" @click="retryCount++">
-              أعد المحاولة
+              {{ tr('أعد المحاولة', 'Try again') }}
             </ion-button>
           </template>
 
           <p v-else-if="!readings" role="status">
-            قراءات هذا التاريخ غير متاحة حاليًا.
+            {{ tr('قراءات هذا التاريخ غير متاحة حاليًا.', 'Readings for this date are unavailable.') }}
           </p>
 
           <template v-else>
@@ -98,7 +98,7 @@
               <h2>{{ section.title }}</h2>
 
               <p v-if="!readings[section.key].length">
-                لا توجد قراءة مسجّلة لهذا التاريخ.
+                {{ tr('لا توجد قراءة مسجّلة لهذا التاريخ.', 'No reading has been recorded for this date.') }}
               </p>
 
               <article
@@ -115,8 +115,8 @@
 
                 <p v-if="passage.incomplete" role="status">
                   {{ passage.verses.length
-                    ? 'بعض آيات القراءة غير متاحة حاليًا.'
-                    : 'نص القراءة غير متاح حاليًا.' }}
+                    ? tr('بعض آيات القراءة غير متاحة حاليًا.', 'Some verses are unavailable.')
+                    : tr('نص القراءة غير متاح حاليًا.', 'The text for this reading is unavailable.') }}
                 </p>
 
                 <div
@@ -160,21 +160,21 @@
     @didPresent="fixCalendarChevrons"
     @didDismiss="closeCalendar"
   >
-    <ion-header dir="rtl">
+    <ion-header :dir="dir">
       <ion-toolbar>
-        <ion-title>اختاري تاريخ القراءة</ion-title>
+        <ion-title>{{ tr('اختيار تاريخ القراءة', 'Choose reading date') }}</ion-title>
         <ion-buttons slot="end">
-          <ion-button @click="datePickerOpen = false">إغلاق</ion-button>
+          <ion-button @click="datePickerOpen = false">{{ tr('إغلاق', 'Close') }}</ion-button>
         </ion-buttons>
       </ion-toolbar>
     </ion-header>
 
-    <ion-content class="ion-padding" dir="rtl">
+    <ion-content class="ion-padding" :dir="dir">
       <ion-datetime
         ref="calendar"
         presentation="date"
         locale="en-US"
-        dir="rtl"
+        :dir="dir"
         :value="selectedDate"
         :min="minDate"
         :max="maxDate"
@@ -222,12 +222,15 @@ const props = defineProps<{
   english?: boolean
 }>()
 
-const sections = [
-  { key: 'mazmour', title: 'مزمور القداس' },
-  { key: 'bible', title: 'إنجيل القداس' },
-] as const
+const language = computed(() => props.english ? 'en' as const : 'ar' as const)
+const dir = computed(() => props.english ? 'ltr' : 'rtl')
+const tr = (ar: string, en: string) => props.english ? en : ar
+const sections = computed(() => [
+  { key: 'mazmour', title: tr('مزمور القداس', 'Liturgy Psalm') },
+  { key: 'bible', title: tr('إنجيل القداس', 'Liturgy Gospel') },
+] as const)
 
-type Readings = Record<(typeof sections)[number]['key'], LiturgyPassage[]>
+type Readings = Record<(typeof sections.value)[number]['key'], LiturgyPassage[]>
 
 function todayIso(): string {
   const now = new Date()
@@ -237,10 +240,13 @@ function todayIso(): string {
   return `${now.getFullYear()}-${month}-${day}`
 }
 
-const minDate = '1900-01-01'
+const minDate = '2027-01-01'
 const maxDate = '2100-12-31'
 const today = ref(todayIso())
-const entryDate = computed(() => props.dateIso || today.value)
+const entryDate = computed(() => {
+  const date = props.dateIso || today.value
+  return date >= minDate ? date : minDate
+})
 const selectedDate = ref(entryDate.value)
 const open = ref(false)
 const gospelReference = ref('')
@@ -258,16 +264,16 @@ const dateForDisplay = computed(
   () => new Date(`${selectedDate.value}T12:00:00Z`),
 )
 
-const gregorianFormatter = new Intl.DateTimeFormat('ar-EG-u-ca-gregory', {
+const gregorianFormatter = computed(() => new Intl.DateTimeFormat(props.english ? 'en-GB' : 'ar-EG-u-ca-gregory', {
   timeZone: 'UTC',
   weekday: 'long',
   day: 'numeric',
   month: 'long',
   year: 'numeric',
-})
+}))
 
 const gregorianDate = computed(
-  () => gregorianFormatter.format(dateForDisplay.value),
+  () => gregorianFormatter.value.format(dateForDisplay.value),
 )
 
 const datePickerOpen = ref(false)
@@ -310,7 +316,7 @@ const copticDate = computed(() => {
   return sheetCopticDate.value
 })
 
-watch([open, selectedDate], async ([visible, dateIso], _, onCleanup) => {
+watch([open, selectedDate, language], async ([visible, dateIso, lang], _, onCleanup) => {
   sheetCopticDate.value = ''
   copticLoading.value = false
   if (!visible) return
@@ -321,7 +327,7 @@ watch([open, selectedDate], async ([visible, dateIso], _, onCleanup) => {
   copticLoading.value = true
 
   try {
-    const dates = await getDailyDates(dateIso, 'ar')
+    const dates = await getDailyDates(dateIso, lang)
     if (current) sheetCopticDate.value = dates?.coptic ?? ''
   } catch (error) {
     console.warn('Could not load the Coptic date from the Home sheet', error)
@@ -331,6 +337,7 @@ watch([open, selectedDate], async ([visible, dateIso], _, onCleanup) => {
 })
 
 function referenceParts(reference: string) {
+  if (props.english) return [{ text: reference, dir: 'ltr' }]
   return reference
     .split(/(\d+\s*:\s*\d+(?:\s*[–—-]\s*(?:\d+\s*:\s*)?\d+)?)/g)
     .filter(Boolean)
@@ -356,13 +363,13 @@ function goToToday() {
   selectedDate.value = today.value
 }
 
-watch(entryDate, async (dateIso, _, onCleanup) => {
+watch([entryDate, language], async ([dateIso, lang], _, onCleanup) => {
   let current = true
   onCleanup(() => { current = false })
   gospelReference.value = ''
 
   try {
-    const day = await getLiturgyReading(dateIso)
+    const day = await getLiturgyReading(dateIso, lang)
     if (current) gospelReference.value = day?.gospelReference ?? ''
   } catch {
     // The button stays available so the reader can retry or pick a date.
@@ -385,13 +392,13 @@ function changeDate(event: CustomEvent<{ value?: string | string[] | null }>) {
   if (typeof value !== 'string') return
 
   const dateIso = value.slice(0, 10)
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateIso)) return
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateIso) || dateIso < minDate || dateIso > maxDate) return
 
   selectedDate.value = dateIso
   datePickerOpen.value = false
 }
 
-watch([open, selectedDate, retryCount], async ([visible, dateIso], _, onCleanup) => {
+watch([open, selectedDate, retryCount, language], async ([visible, dateIso, , lang], _, onCleanup) => {
   activeVerse.value = null
   tafsirRequest++
 
@@ -405,7 +412,7 @@ watch([open, selectedDate, retryCount], async ([visible, dateIso], _, onCleanup)
   readings.value = null
 
   try {
-    const day = await getLiturgyReading(dateIso)
+    const day = await getLiturgyReading(dateIso, lang)
     if (!current) return
 
     if (dateIso === entryDate.value) {
@@ -414,8 +421,8 @@ watch([open, selectedDate, retryCount], async ([visible, dateIso], _, onCleanup)
     if (!day) return
 
     const [mazmour, bible] = await Promise.all([
-      loadLiturgyPassages(day.mazmour),
-      loadLiturgyPassages(day.bible),
+      loadLiturgyPassages(day.mazmour, lang),
+      loadLiturgyPassages(day.bible, lang),
     ])
 
     if (current) readings.value = { mazmour, bible }
@@ -435,17 +442,17 @@ async function toggleVerse(verse: LiturgyVerse) {
   }
 
   activeVerse.value = verse
-  tafsirText.value = 'جاري تحميل التفسير…'
+  tafsirText.value = tr('جاري تحميل التفسير…', 'Loading commentary…')
 
   try {
-    const text = await getVerseTafsir(verse.bookKey, verse.chapter, verse.number)
+    const text = await getVerseTafsir(verse.bookKey, verse.chapter, verse.number, language.value)
 
     if (request === tafsirRequest) {
-      tafsirText.value = text || 'لا يوجد تفسير لهذه الآية حاليًا.'
+      tafsirText.value = text || tr('لا يوجد تفسير لهذه الآية حاليًا.', 'No commentary for this verse.')
     }
   } catch {
     if (request === tafsirRequest) {
-      tafsirText.value = 'تعذّر تحميل التفسير. اقفل التفسير وافتحه للمحاولة مرة أخرى.'
+      tafsirText.value = tr('تعذّر تحميل التفسير. اقفل التفسير وافتحه للمحاولة مرة أخرى.', 'Unable to load commentary. Close and reopen it to try again.')
     }
   }
 }

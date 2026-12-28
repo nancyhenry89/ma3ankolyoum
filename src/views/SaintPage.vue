@@ -1,11 +1,11 @@
 <template>
-    <ion-page :class="['saintPage', themeClass]" dir="rtl">
+    <ion-page :class="['saintPage', themeClass]" :dir="arabic ? 'rtl' : 'ltr'" :lang="language">
       <ion-header :translucent="true">
         <ion-toolbar>
           <ion-buttons slot="start">
             <ion-back-button default-href="/"></ion-back-button>
           </ion-buttons>
-          <ion-title>{{ saintName || 'السنكسار' }}</ion-title>
+          <ion-title>{{ saintName || (arabic ? 'السنكسار' : 'Synaxarium') }}</ion-title>
         </ion-toolbar>
       </ion-header>
   
@@ -29,7 +29,7 @@
 
   <!-- Error or No data -->
   <div class="hint" v-else>
-    {{ errorMsg || 'لا توجد قصة متاحة لهذا اليوم.' }}
+    {{ errorMsg || (arabic ? 'لا توجد قصة متاحة لهذا اليوم.' : 'No saint story for this day.') }}
   </div>
 
   <div class="space"></div>
@@ -48,15 +48,17 @@
       IonButtons,
       IonBackButton
     } from '@ionic/vue'
-    import { onMounted, ref, computed } from 'vue'
+    import { onMounted, ref, computed, watch } from 'vue'
     import { useRoute } from 'vue-router'
     import Papa from 'papaparse'
+    import { getDailySource } from '@/config/dailySources'
     import { readDayCache, writeDayCache } from '@/utils/dayCache'
     
     const route = useRoute()
-    
-    const SHEET_CSV_URL =
-      'https://docs.google.com/spreadsheets/d/e/2PACX-1vRzBoz5JKy5BfRIXlo_rOSIYsce_9oXsLG9R07CvC3-MztLmg3vv7EYoNLFdt9YmL21tv8XYevOxedh/pub?gid=0&single=true&output=csv'
+    const language = computed(() => route.query.lang === 'en' ? 'en' : 'ar')
+    const arabic = computed(() => language.value === 'ar')
+    const dateISO = computed(() => String(route.params.dateISO ?? '').slice(0, 10))
+
     
     // ===== Theme + Font scale =====
     type ThemeMode = 'light' | 'dark'
@@ -94,75 +96,41 @@
       return ''
     }
     
-    async function fetchRows() {
-      const res = await fetch(SHEET_CSV_URL, { cache: 'no-store' })
-      const csv = await res.text()
-      const parsed = Papa.parse(csv, { header: true, skipEmptyLines: true })
-      return (parsed.data as any[]).map(r => normalizeKeys(r)).filter(r => r.date_iso)
-    }
-    
-    // ===== network refresh =====
-    async function refreshSaintFromNetwork(targetISO: string) {
-      const rows = await fetchRows()
-      const found = rows.find(r => String(r.date_iso || '').trim().substring(0, 10) === targetISO) || null
-      if (!found) return
-    
-      const name = pick(found, 'saint')
-      const story = pick(found, 'saint_story', 'saintstory', 'synaxarium', 'synaxarion')
-    
-      saintName.value = name
-      saintStory.value = story
-    
-      // ✅ update cache (نفس key بتاع اليوم)
-      writeDayCache(targetISO, {
-        dateISO: targetISO,
-        saint: name,
-        saintStory: story
-      })
-    }
-    
-    // ===== main loader (cache-first) =====
-    async function loadSaintByDate(dateISO: string) {
-      const targetISO = String(dateISO || '').trim().substring(0, 10)
-      if (!targetISO) {
-        isLoading.value = false
-        return
-      }
-    
+    onMounted(applyPrefs)
+
+    watch([dateISO, language], async ([date, lang], _, onCleanup) => {
+      const controller = new AbortController()
+      onCleanup(() => controller.abort())
+      const scope = lang === 'ar' && date.startsWith('2026-') ? undefined : `saint:${lang}`
+      const cached = readDayCache(date, `home:${lang}`) ?? readDayCache(date, scope)
+      const url = getDailySource(date, lang)
+      saintName.value = cached?.saint ?? ''
+      saintStory.value = cached?.saintStory ?? ''
       errorMsg.value = ''
-    
-      // ✅ 1) Cache first
-      const cached = readDayCache(targetISO)
-      if (cached?.saint || cached?.saintStory) {
-        saintName.value = cached.saint || ''
-        saintStory.value = cached.saintStory || ''
-        isLoading.value = false
-    
-        // ✅ 2) Background refresh
-        refreshSaintFromNetwork(targetISO).catch(console.error)
-        return
-      }
-    
-      // ✅ 3) No cache => show loader and fetch
-      isLoading.value = true
-      saintName.value = ''
-      saintStory.value = ''
-    
+      isLoading.value = !!url && !saintName.value && !saintStory.value
+      if (!url) return
+
       try {
-        await refreshSaintFromNetwork(targetISO)
-      } catch (e) {
-        console.error(e)
-        errorMsg.value = 'حصلت مشكلة في تحميل السنكسار. تأكد من الإنترنت.'
+        const response = await fetch(url, { signal: controller.signal })
+        if (!response.ok) throw new Error(`Synaxarium unavailable: ${response.status}`)
+        const { data } = Papa.parse(await response.text(), { header: true, skipEmptyLines: true })
+        if (controller.signal.aborted) return
+        const row = data.map(normalizeKeys).find(item => String(item.date_iso ?? '').trim().slice(0, 10) === date)
+        if (!row) return
+        saintName.value = pick(row, 'saint')
+        saintStory.value = pick(row, 'saint_story', 'saintstory', 'synaxarium', 'synaxarion')
+        writeDayCache(date, { dateISO: date, saint: saintName.value, saintStory: saintStory.value }, scope)
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          console.error(error)
+          errorMsg.value = lang === 'ar'
+            ? 'تعذّر تحميل السنكسار. تأكّد من الاتصال بالإنترنت.'
+            : 'Unable to load the Synaxarium. Check your internet connection.'
+        }
       } finally {
-        isLoading.value = false
+        if (!controller.signal.aborted) isLoading.value = false
       }
-    }
-    
-    onMounted(() => {
-      applyPrefs()
-      const dateISO = String(route.params.dateISO || '').substring(0, 10)
-      loadSaintByDate(dateISO).catch(console.error)
-    })
+    }, { immediate: true })
     </script>
     
   <style scoped>
@@ -235,7 +203,7 @@
     color: var(--mk-text);
 
   }
-  .alignRight{ text-align:right; }
+  .alignRight{ text-align:start; }
   
   .hint{
     margin-top: 12px;

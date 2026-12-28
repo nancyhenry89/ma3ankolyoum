@@ -1,3 +1,5 @@
+import { demoContent } from '@/config/demoContent'
+
 export type ContentLanguage = 'ar' | 'en'
 
 const MAIN_SHEET =
@@ -27,5 +29,6 @@ export function getDailySource(
 ): string | null {
   const year = Number(dateISO.substring(0, 4))
 
-  return DAILY_SOURCES[year]?.[language] ?? null
+  return (year === 2027 ? demoContent(`daily-${language}.csv`) : undefined)
+    ?? DAILY_SOURCES[year]?.[language] ?? null
 }

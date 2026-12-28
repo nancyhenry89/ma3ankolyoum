@@ -58,7 +58,7 @@ function parsePassages(value: string, kind: ReadingKind): Passage[] {
       book = allowedBooks.find(item =>
         item.slug === name.toLowerCase() ||
         item.nameAr === name ||
-        (kind === 'mazmour' && ['مزمور', 'مز'].includes(name)),
+        (kind === 'mazmour' && ['مزمور', 'مز', 'psalm'].includes(name.toLowerCase())),
       )
     }
 
@@ -86,9 +86,10 @@ function parsePassages(value: string, kind: ReadingKind): Passage[] {
   })
 }
 
-function formatReference(passage: Passage): string {
+function formatReference(passage: Passage, lang: 'ar' | 'en'): string {
   const { book, startChapter, startVerse, endChapter, endVerse } = passage
-  const name = book.slug === 'psalms' ? 'مزمور' : book.nameAr
+  const name = lang === 'en' ? (book.slug === 'psalms' ? 'Psalm' : book.key)
+    : (book.slug === 'psalms' ? 'مزمور' : book.nameAr)
   const start = `${name} ${startChapter}:${startVerse}`
 
   if (startChapter !== endChapter) return `${start}–${endChapter}:${endVerse}`
@@ -98,7 +99,7 @@ function formatReference(passage: Passage): string {
 
 let sheetRequest: ReturnType<typeof loadLiturgySheet> | undefined
 
-export async function getLiturgyReading(dateIso: string) {
+export async function getLiturgyReading(dateIso: string, lang: 'ar' | 'en' = 'ar') {
   const rows = await (sheetRequest ??= loadLiturgySheet().catch(error => {
     sheetRequest = undefined
     throw error
@@ -113,7 +114,7 @@ export async function getLiturgyReading(dateIso: string) {
   return {
     mazmour,
     bible,
-    gospelReference: bible.map(formatReference).join('، '),
+    gospelReference: bible.map(passage => formatReference(passage, lang)).join(lang === 'en' ? ', ' : '، '),
   }
 }
 
@@ -121,8 +122,9 @@ type ChapterVerse = { n: number; t: string }
 
 export async function loadLiturgyPassages(
   passages: Passage[],
+  lang: 'ar' | 'en' = 'ar',
 ): Promise<LiturgyPassage[]> {
-  const chapters = new Map<string, Promise<{ verses: ChapterVerse[] }>>()
+  const chapters = new Map<string, Promise<{ verses: ChapterVerse[] } | null>>()
 
   const results = await Promise.all(passages.map(async passage => {
     const { book, startChapter, startVerse, endChapter, endVerse } = passage
@@ -135,11 +137,15 @@ export async function loadLiturgyPassages(
       try {
         let pending = chapters.get(key)
         if (!pending) {
-          pending = getBibleChapter(book.key, chapter)
+          pending = getBibleChapter(book.key, chapter, lang)
           chapters.set(key, pending)
         }
 
         const data = await pending
+        if (!data) {
+          incomplete = true
+          continue
+        }
         const from = chapter === startChapter ? startVerse : 1
         const to = chapter === endChapter ? endVerse : Infinity
         const chapterVerses = data.verses.filter(verse =>
@@ -167,7 +173,7 @@ export async function loadLiturgyPassages(
       }
     }
 
-    return { reference: formatReference(passage), verses, incomplete }
+    return { reference: formatReference(passage, lang), verses, incomplete }
   }))
 
   const groups: LiturgyPassage[] = []

@@ -1,6 +1,7 @@
+import { demoContent } from '@/config/demoContent'
 import Papa from 'papaparse'
 
-const LITURGY_CSV_URL =
+const LITURGY_CSV_URL = demoContent('readings.csv') ??
   'https://docs.google.com/spreadsheets/d/e/2PACX-1vTiv2RxfjicJcQ-djT21y0an6TiCpRnwTztf__tNTuHXsrNenIO3CPi1p29MAs27pRVMRjp2MiAw7pM/pub?output=csv'
 
 export type LiturgySheetRow = {

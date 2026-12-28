@@ -1,0 +1,6 @@
+language,date_iso,book,chapter,question_type,question_number,question,correct answer,distractor_b,distractor_c,distractor_d
+ar,2027-01-01,Mark,1,mcq,1,ما اللغة المختارة لهذا الاختبار؟,العربية,الإنجليزية,الفرنسية,القبطية
+ar,2027-01-01,Mark,1,ta2amol,2,اكتبي جملة لاختبار حفظ التأمل.,,,,
+en,2027-01-01,Mark,1,mcq,1,Which language is selected for this quiz?,English,Arabic,French,Coptic
+en,2027-01-01,Mark,1,mcq,2,Which chapter is open?,Mark 1,Mark 2,John 1,Luke 1
+en,2027-01-01,Mark,1,ta2amol,3,Write a sentence to test saving your reflection.,,,,

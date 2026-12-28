@@ -1,11 +1,11 @@
 <template>
-    <ion-page dir="rtl">
+    <ion-page :dir="language === 'en' ? 'ltr' : 'rtl'" :lang="language">
       <ion-header :translucent="true">
         <ion-toolbar>
           <ion-buttons slot="start">
             <ion-back-button default-href="/"></ion-back-button>
           </ion-buttons>
-          <ion-title>صوت الأجبية</ion-title>
+          <ion-title>{{ language === 'en' ? 'Agpeya audio' : 'صوت الأجبية' }}</ion-title>
         </ion-toolbar>
       </ion-header>
   
@@ -13,8 +13,8 @@
         <div class="card">
           <div class="date">{{ dateISO }}</div>
   
-          <div v-if="loading" class="hint">جاري تحميل البيانات...</div>
-          <div v-else-if="!rowFound" class="hint">لا يوجد بيانات لهذا اليوم.</div>
+          <div v-if="loading" class="hint">{{ language === 'en' ? 'Loading…' : 'جاري تحميل البيانات...' }}</div>
+          <div v-else-if="!rowFound" class="hint">{{ language === 'en' ? 'No audio for this day.' : 'لا يوجد بيانات لهذا اليوم.' }}</div>
   
           <div v-else class="list">
             <div v-for="p in prayers" :key="p.key" class="item" :class="{ off: !p.src }">
@@ -32,7 +32,7 @@
                 <div class="file" v-if="p.fileName">{{ p.fileName }}</div>
               </div>
   
-              <div v-else class="unavailable">غير متاح</div>
+              <div v-else class="unavailable">{{ language === 'en' ? 'Unavailable' : 'غير متاح' }}</div>
             </div>
           </div>
         </div>
@@ -45,18 +45,16 @@
     IonPage, IonHeader, IonToolbar, IonTitle,
     IonButtons, IonBackButton, IonContent
   } from '@ionic/vue'
-  import { computed, onMounted, ref, watch } from 'vue'
+  import { computed, ref, watch } from 'vue'
   import { useRoute } from 'vue-router'
   import Papa from 'papaparse'
+  import { getDailySource } from '@/config/dailySources'
   
   const route = useRoute()
   
   const dateISO = computed(() => String(route.params.date || '').substring(0, 10))
   
-  // ✅ نفس الشيت بتاع الهوم
-  const SHEET_CSV_URL =
-    'https://docs.google.com/spreadsheets/d/e/2PACX-1vRzBoz5JKy5BfRIXlo_rOSIYsce_9oXsLG9R07CvC3-MztLmg3vv7EYoNLFdt9YmL21tv8XYevOxedh/pub?gid=0&single=true&output=csv'
-  
+  const language = computed(() => (route.query.lang ?? localStorage.getItem('mk_lang')) === 'en' ? 'en' : 'ar')
 
   const loading = ref(true)
   const rowFound = ref(false)
@@ -65,8 +63,6 @@
   eager: true,
   as: 'url'
 }) as Record<string, string>
-
-console.log('MP3 found:', Object.keys(audioFiles))
 
 const audioMap: Record<string, string> = {}
 for (const [path, url] of Object.entries(audioFiles)) {
@@ -113,60 +109,52 @@ function onAudioPlay(e: Event) {
   }
   
   const PRAYERS = [
-    { key: 'baker', title: 'صلاة باكر' },
-    { key: 'third', title: 'صلاة الساعة الثالثة' },
-    { key: 'sixth', title: 'صلاة الساعة السادسة' },
-    { key: 'ninth', title: 'صلاة الساعة التاسعة' },
-    { key: 'sunset', title: 'صلاة الغروب' },
-    { key: 'sleep', title: 'صلاة النوم' },
+    { key: 'baker', ar: 'صلاة باكر', en: 'Morning Prayer' },
+    { key: 'third', ar: 'صلاة الساعة الثالثة', en: 'Third Hour' },
+    { key: 'sixth', ar: 'صلاة الساعة السادسة', en: 'Sixth Hour' },
+    { key: 'ninth', ar: 'صلاة الساعة التاسعة', en: 'Ninth Hour' },
+    { key: 'sunset', ar: 'صلاة الغروب', en: 'Vespers' },
+    { key: 'sleep', ar: 'صلاة النوم', en: 'Compline' },
   ] as const
   
   const prayers = computed(() => {
     const row = dayRow.value
     if (!row) return []
     return PRAYERS.map(p => {
-      const src = toAudioUrl(row[p.key])
+      const src = toAudioUrl(row[p.key] || row[`agbia_${p.key}`])
       return {
-        ...p,
+        key: p.key,
+        title: p[language.value],
         src,
         fileName: src ? fileNameFromUrl(src) : ''
       }
     })
   })
   
-  async function loadDay() {
+  watch([dateISO, language], async ([date, lang], _, onCleanup) => {
+    const controller = new AbortController()
+    onCleanup(() => controller.abort())
     loading.value = true
     rowFound.value = false
     dayRow.value = null
-  
+
     try {
-      const res = await fetch(SHEET_CSV_URL, { cache: 'no-store' })
-      const csv = await res.text()
-  
-      const parsed = Papa.parse(csv, { header: true, skipEmptyLines: true })
-      const rows = (parsed.data as any[])
-        .map(r => normalizeKeys(r))
-        .filter(r => r.date_iso)
-  
-      const target = dateISO.value
-      const found = rows.find(r => String(r.date_iso).trim().substring(0, 10) === target) || null
-  
-      if (found) {
-        dayRow.value = found
-        rowFound.value = true
-      } else {
-        rowFound.value = false
-      }
-    } catch (e) {
-      rowFound.value = false
-      dayRow.value = null
+      const url = getDailySource(date, lang)
+      if (!url) return
+      const response = await fetch(url, { signal: controller.signal })
+      if (!response.ok) throw new Error(`Agpeya content unavailable: ${response.status}`)
+      const csv = await response.text()
+      if (controller.signal.aborted) return
+      const { data } = Papa.parse(csv, { header: true, skipEmptyLines: true })
+      const row = data.map(normalizeKeys).find(item => String(item.date_iso ?? '').trim().slice(0, 10) === date)
+      dayRow.value = row ?? null
+      rowFound.value = !!row
+    } catch (error) {
+      if (!controller.signal.aborted) console.error(error)
     } finally {
-      loading.value = false
+      if (!controller.signal.aborted) loading.value = false
     }
-  }
-  
-  onMounted(loadDay)
-  watch(dateISO, loadDay)
+  }, { immediate: true })
   </script>
   
   <style scoped>

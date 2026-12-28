@@ -19,33 +19,34 @@
         class="capture home"
         :class="[themeClass, { 'mk-capturing': isCapturing }]"
           :style="homeDayStyles"
-        ref="captureRef"
       >
         <!-- Background -->
         <div class="bg"></div>
 
         <div class="wrap">
+          <div class="home-entry-tools mkNoCapture" :class="{ 'accounts-available': accountsEnabled }" dir="rtl">
+            <ion-button class="langBtn" fill="clear" size="small" :title="isArabic ? 'English' : 'العربية'"
+              :aria-label="isArabic ? 'تغيير اللغة' : 'Change language'" @click="setLang(isArabic ? 'en' : 'ar')">
+              <span class="langFlag">{{ isArabic ? '🇬🇧' : '🇪🇬' }}</span>
+            </ion-button>
+            <ion-button v-if="accountsEnabled" class="home-account-btn"
+              size="small" :dir="pageDir" router-link="/tabs/account">
+              <IonIcon slot="start" :icon="personCircleOutline" aria-hidden="true" />
+              {{ accountUser ? (isArabic ? 'حسابي' : 'My account') : (isArabic ? 'تسجيل الدخول' : 'Sign in') }}
+            </ion-button>
+          </div>
           <!-- =========================
                HEADER (DATA)
           ========================== -->
-          <div class="header" v-if="!isLoading && !noData">
-            <!-- Language switch -->
-            <ion-button
-              class="langBtn mkNoCapture"
-              fill="clear"
-              size="small"
-              :title="isArabic ? 'English' : 'العربية'"
-              @click="setLang(isArabic ? 'en' : 'ar')"
-              aria-label="Change language"
-            >
-              <span class="langFlag">
-                {{ isArabic ? '🇬🇧' : '🇪🇬' }}
-              </span>
+          <div class="header" v-if="hasDailyContent || is2027Home">
+            <ion-button v-if="is2027Home" class="home-info mkNoCapture" fill="clear"
+              :aria-label="ui.help" @click="showHomeHelp = true">
+              <IonIcon :icon="informationCircleOutline" />
             </ion-button>
 
             <!-- Share (Web only) -->
             <ion-button
-              v-if="isWeb"
+              v-if="isWeb && hasDailyContent"
               class="shareBtn mkNoCapture"
               fill="clear"
               size="small"
@@ -103,7 +104,7 @@
   </button>
 </div>
             <!-- Stores badges (Web only) -->
-            <div class="storesSoon mkNoCapture" v-if="isWeb && !isLoading && !noData">
+            <div class="storesSoon mkNoCapture" v-if="isWeb && hasDailyContent">
               <div class="storesTitle">{{ ui.comingSoon }}</div>
 
               <div class="storesRow mkNoCapture" aria-label="App Store and Google Play">
@@ -132,109 +133,109 @@
             <!-- Dates -->
             <div class="dateNav mkNoCapture">
               <button class="dateArrow" type="button" @click.stop="goPrevDay" aria-label="Previous day">
-  <span>‹</span>
-</button>
+                <span>‹</span>
+              </button>
 
-  <div class="dates" @click="showDatePicker = true">
-    {{ gregorianDate }} – {{ copticDate }}
-  </div>
+              <div class="dates" @click="showDatePicker = true">
+                {{ homeDateLabel }}<template v-if="hasDailyContent && copticDate"> – {{ copticDate }}</template>
+              </div>
 
-  <button
-  class="dateArrow"
-  type="button"
-  @click.stop="goNextDay"
-  :disabled="isTodaySelected"
-  aria-label="Next day"
->
-  <span>›</span>
-</button>
-
-  <button
-    v-if="!isTodaySelected"
-    class="todayBtn"
-    type="button"
-    @click.stop="goToday"
-  >
-    {{ isArabic ? 'اليوم' : 'Today' }}
-  </button>
-</div>
-<Home2027
-  v-if="is2027Home"
-  :dateISO="selectedDateISO"
-  :language="lang"
-  :calendar-day="calendarDay"
-  :calendar-loading="calendarLoading"
-  :calendar-error="calendarError"
->
-  <template #liturgy>
-    <LiturgyReadingCta
-      class="mkNoCapture"
-      :date-iso="selectedDateISO"
-      :home-coptic-date="isArabic ? copticDate : undefined"
-      :english="!isArabic"
-    />
-  </template>
-</Home2027>
-
-<LiturgyReadingCta
-  v-else
-  class="mkNoCapture"
-  :date-iso="selectedDateISO"
-  :home-coptic-date="isArabic ? copticDate : undefined"
-  :english="!isArabic"
-/>
-            <!-- Occasions -->
-            <OccasionsSection
-              class="mkNoCapture"
-              :youtube-id="oc_vid"
-              :title="oc_title"
-              :sub-title="oc_sub_title"
-              :content="oc_content"
-              :media-url="oc_media"
-              :bg-color="oc_bg"
-              :lang="lang"
-            />
-
-            <!-- Daily Audio CTA (Arabic only) -->
-            <div v-if="isArabic && hasDailyAudio" class="audioCtaWrap mkNoCapture">
               <button
-                class="audioPill"
+                class="dateArrow"
                 type="button"
-                @click="openDailyAudioPlayer()"
-                aria-label="اسمع رسالة اليوم"
+                @click.stop="goNextDay"
+                :disabled="selectedDateISO >= maxSelectableDate"
+                aria-label="Next day"
               >
-                <span class="audioPillIcon">🎧</span>
-                <span class="audioPillText">اسمع رسالة اليوم</span>
+                <span>›</span>
+              </button>
+
+              <button v-if="!isTodaySelected" class="todayBtn" type="button" @click.stop="goToday">
+                {{ isArabic ? 'اليوم' : 'Today' }}
               </button>
             </div>
 
-            <!-- Announcement -->
-            <div
-              v-if="hasAnnouncement"
-              class="announcement-card"
-              :class="{ hasOccasional: hasOccasional }"
-              role="button"
-              :tabindex="hasOccasional ? 0 : -1"
-              @click="hasOccasional && openOccasional()"
-              @keydown.enter.prevent="hasOccasional && openOccasional()"
-              @keydown.space.prevent="hasOccasional && openOccasional()"
-            >
-              <div class="md" v-html="announcementHtml"></div>
-            </div>
+            <DailyContentImage v-if="is2027Home && hasDailyContent" :src="homeImage" :alt="homeImageAlt" />
 
-            <!-- Saint -->
-            <div
-              class="saint"
-              :class="{ clickable: hasSaint && isArabic }"
-              @click="hasSaint && isArabic && openSaint()"
+            <Home2027
+              v-if="is2027Home"
+              :dateISO="selectedDateISO"
+              :language="lang"
+              :calendar-day="calendarDay"
+              :calendar-loading="calendarLoading"
+              :calendar-error="calendarError"
             >
-              <span v-if="hasSaint">{{ saint }}</span>
-              <span v-else>{{ ui.noSaint }}</span>
-            </div>
+              <template #liturgy>
+                <LiturgyReadingCta
+                  class="mkNoCapture"
+                  :date-iso="selectedDateISO"
+                  :home-coptic-date="hasDailyContent ? copticDate : undefined"
+                  :english="!isArabic"
+                />
+              </template>
+            </Home2027>
 
-            <!-- Title -->
-            <div class="title">
-              {{ title }}
+            <template v-if="hasDailyContent">
+              <!-- Occasions -->
+              <OccasionsSection
+                class="mkNoCapture"
+                :youtube-id="oc_vid"
+                :title="oc_title"
+                :sub-title="oc_sub_title"
+                :content="oc_content"
+                :media-url="oc_media"
+                :bg-color="oc_bg"
+                :lang="lang"
+              />
+
+              <!-- Daily Audio CTA (Arabic only) -->
+              <div v-if="isArabic && hasDailyAudio" class="audioCtaWrap mkNoCapture">
+                <button
+                  class="audioPill"
+                  type="button"
+                  @click="openDailyAudioPlayer()"
+                  aria-label="اسمع رسالة اليوم"
+                >
+                  <span class="audioPillIcon">🎧</span>
+                  <span class="audioPillText">اسمع رسالة اليوم</span>
+                </button>
+              </div>
+
+              <!-- Announcement -->
+              <div
+                v-if="hasAnnouncement"
+                class="announcement-card"
+                :class="{ hasOccasional: hasOccasional }"
+                role="button"
+                :tabindex="hasOccasional ? 0 : -1"
+                @click="hasOccasional && openOccasional()"
+                @keydown.enter.prevent="hasOccasional && openOccasional()"
+                @keydown.space.prevent="hasOccasional && openOccasional()"
+              >
+                <div class="md" v-html="announcementHtml"></div>
+              </div>
+
+              <!-- Saint -->
+              <div
+                class="saint"
+                :class="{ clickable: hasSaint && (isArabic || is2027Home) }"
+                @click="hasSaint && (isArabic || is2027Home) && openSaint()"
+              >
+                <span v-if="hasSaint">{{ saint }}</span>
+                <span v-else>{{ ui.noSaint }}</span>
+              </div>
+
+              <!-- Title -->
+              <div class="title">
+                {{ title }}
+              </div>
+            </template>
+            <template v-else-if="isLoading">
+              <div class="saint skeleton"></div>
+              <div class="title skeleton titleSk"></div>
+            </template>
+            <div v-else class="card" style="margin-top: 12px">
+              <p class="text alignRight">{{ noDataMsg || ui.noData }}</p>
             </div>
           </div>
 
@@ -436,10 +437,11 @@
             <div v-if="hasTraining" class="training-text alignRight">
               {{ training }}
             </div>
-            <div v-else class="training-text alignRight emptyMsg">
+            <div v-else-if="!is2027Home || !trainingImage" class="training-text alignRight emptyMsg">
               {{ ui.noTraining }}
             </div>
 
+            <DailyContentImage v-if="is2027Home" :src="trainingImage" :alt="trainingImageAlt" />
             <div class="reactRow mkNoCapture" v-if="hasTraining">
               <button
                 class="heartBtn"
@@ -466,6 +468,12 @@
             <div class="skeleton-line short"></div>
           </div>
 
+          <button v-if="is2027Home" class="agpeya-audio-row mkNoCapture" type="button" @click="openAgbiaAudio">
+            <IonIcon :icon="volumeHighOutline" />
+            <span>{{ ui.agpeyaAudio }}</span>
+            <span class="agpeya-audio-arrow" aria-hidden="true">{{ isArabic ? '←' : '→' }}</span>
+          </button>
+
           <!-- =========================
                BIBLE + AGPEYA
           ========================== -->
@@ -474,9 +482,9 @@
             <button
               class="mini-card mini-click"
               type="button"
-              @click="hasBible && isArabic && openChapter()"
-              :disabled="!hasBible || !isArabic"
-              :class="{ disabledCard: !hasBible || !isArabic }"
+              @click="openChapter()"
+              :disabled="!hasBible || (!isArabic && !is2027Home)"
+              :class="{ disabledCard: !hasBible || (!isArabic && !is2027Home) }"
             >
               <div class="mini-head mini-head-row">
                 <span>{{ ui.bible }}</span>
@@ -493,9 +501,9 @@
               </div>
 
               <template v-if="hasBible">
-                <div class="mini-sub bible-pill">{{ previewLabel }}</div>
+                <div class="mini-sub bible-pill">{{ previewLabel || bibleLabel }}</div>
 
-                <template v-if="isArabic">
+                <template v-if="isArabic || is2027Home">
                   <div class="mini-title">{{ previewTitle }}</div>
                   <ul class="mini-list">
                     <li v-for="(item, i) in previewSections" :key="i">{{ item }}</li>
@@ -508,8 +516,15 @@
               </p>
             </button>
 
+            <div v-if="is2027Home" class="mini-card">
+              <div class="mini-head">{{ ui.liturgy }}</div>
+              <blockquote v-if="liturgyQuote" class="mini-body daily-quote">{{ liturgyQuote }}</blockquote>
+              <p v-else class="mini-body emptyMsg">{{ ui.noLiturgyQuote }}</p>
+              <div v-if="liturgyQuote && liturgyQuoteAuthor" class="mini-author">{{ liturgyQuoteAuthor }}</div>
+            </div>
+
             <!-- Agpeya card -->
-            <div class="mini-card">
+            <div v-else class="mini-card">
               <div class="mini-head mini-head-row">
                 <span>{{ ui.agbia }}</span>
 
@@ -555,6 +570,7 @@
                COPTIC
           ========================== -->
           <CopticSection
+            ref="copticSectionRef"
             v-if="!isLoading && !noData"
             :dateISO="selectedDateISO"
             :contentBase="CONTENT_BASE"
@@ -565,21 +581,12 @@
 
           <SpiritualNotesCard
             class="mkNoCapture"
-            v-if="!isLoading && !noData && isTodaySelected"
-            :todayISO="todayISO()"
+            v-if="isTodaySelected && (hasDailyContent || is2027Home)"
+            :todayISO="todayISOComputed"
             :lang="lang"
           />
 
           <div class="space"></div>
-  <!--
-          <StreakRewards
-           data-html2canvas-ignore="true"
-            class="mkNoCapture"
-            v-if="!isLoading && !noData && isTodaySelected"
-            :todayISO="todayISO()"
-            :lang="lang"
-          />
- -->
           <!-- Stores badges (Web only) - single instance -->
           <div class="storesSoon mkNoCapture" v-if="isWeb && !isLoading && !noData">
             <div class="storesTitle">{{ ui.comingSoon }}</div>
@@ -651,6 +658,59 @@
         </div>
       </div>
 
+      <div v-if="isSharingDayImage" class="day-export-host" aria-hidden="true">
+        <article ref="dayShareRef" class="day-export" :dir="pageDir" :lang="lang">
+          <header>
+            <div class="day-export-heading">
+              <strong>{{ isArabic ? 'معًا كل يوم' : 'Together Every Day' }}</strong>
+              <h1 v-if="title">{{ title }}</h1>
+            </div>
+            <div class="day-export-meta">
+              <div>
+                <p>{{ homeDateLabel }}<template v-if="copticDate"> · {{ copticDate }}</template></p>
+                <p v-if="saint">{{ saint }}</p>
+              </div>
+            </div>
+          </header>
+          <div class="day-export-columns">
+            <div>
+              <section v-if="hasStory"><h2>{{ ui.story }}</h2><div v-html="storyHtml"></div></section>
+              <section v-if="hasReflection"><h2>{{ ui.reflection }}</h2><div v-html="reflectionHtml"></div></section>
+              <section v-if="hasTraining">
+                <h2>{{ ui.training }}</h2><p>{{ training }}</p>
+              </section>
+              <section v-if="hasAnnouncement"><div v-html="announcementHtml"></div></section>
+            </div>
+            <div>
+              <section v-if="hasVerse"><h2>{{ ui.verse }}</h2><p>{{ verseText }} {{ verseRef }}</p></section>
+              <section v-if="hasBible">
+                <h2>{{ ui.bible }}</h2>
+                <p>{{ previewLabel || bibleLabel }} · {{ previewTitle }}</p>
+                <ul v-if="previewSections.length"><li v-for="(item, index) in previewSections" :key="index">{{ item }}</li></ul>
+              </section>
+              <section v-if="is2027Home ? liturgyQuote : agbia">
+                <h2>{{ is2027Home ? ui.liturgy : ui.agbia }}</h2>
+                <p>{{ is2027Home ? liturgyQuote : agbia }}</p>
+                <p>{{ is2027Home ? liturgyQuoteAuthor : agbia_author }}</p>
+              </section>
+              <section v-if="exportCopticWords.length">
+                <h2>{{ isArabic ? 'لغتنا القبطية' : 'Our Coptic Language' }}</h2>
+                <ul><li v-for="(word, index) in exportCopticWords" :key="index">{{ word.coptic }} · {{ word.meaning }}</li></ul>
+              </section>
+              <section v-if="is2027Home && calendarDay?.fastingStatus">
+                <h2>{{ isArabic ? 'الصوم والأعياد' : 'Fasting and feasts' }}</h2>
+                <p>{{ calendarDay.fastingName[lang] || (calendarDay.fastingStatus === 'fasting'
+                  ? (isArabic ? 'صوم' : 'Fasting') : (isArabic ? 'لا يوجد صوم' : 'No fast')) }}</p>
+              </section>
+              <section v-if="oc_title || oc_sub_title || oc_content">
+                <h2 v-if="oc_title">{{ oc_title }}</h2><p>{{ oc_sub_title }}</p><p>{{ oc_content }}</p>
+              </section>
+            </div>
+          </div>
+          <footer>ma3ankolyoum.org</footer>
+        </article>
+      </div>
+
       <!-- Date picker -->
       <ion-modal :is-open="showDatePicker" @didDismiss="showDatePicker = false">
         <ion-header>
@@ -666,11 +726,28 @@
           <ion-datetime
             presentation="date"
             :value="selectedDateISO"
-            :max="allowFuture ? undefined : todayISOComputed"
+            :max="maxSelectableDate"
             @ionChange="onDateChange"
           />
 
           <div class="hint">{{ ui.noFutureHint }}</div>
+        </ion-content>
+      </ion-modal>
+
+      <ion-modal :is-open="showHomeHelp" @didDismiss="showHomeHelp = false" :dir="pageDir">
+        <ion-header>
+          <ion-toolbar>
+            <ion-title>{{ ui.help }}</ion-title>
+            <ion-buttons slot="end"><ion-button @click="showHomeHelp = false">{{ ui.close }}</ion-button></ion-buttons>
+          </ion-toolbar>
+        </ion-header>
+        <ion-content class="ion-padding">
+          <ul v-if="helpVideos.length" class="help-links">
+            <li v-for="video in helpVideos" :key="video.url">
+              <a :href="video.url" target="_blank" rel="noopener noreferrer">{{ video.title }}</a>
+            </li>
+          </ul>
+          <p v-else>{{ ui.noHelpVideos }}</p>
         </ion-content>
       </ion-modal>
 
@@ -686,6 +763,12 @@
         </ion-header>
 
         <ion-content class="ion-padding">
+          <div class="settingsRow">
+            <div class="settingsLabel">{{ ui.trackingCircle }}</div>
+            <ion-toggle :checked="showTrackingCircle" :aria-label="ui.trackingCircle"
+              @ionChange="showTrackingCircle = $event.detail.checked" />
+          </div>
+
           <div class="settingsRow">
             <div class="settingsLabel">{{ ui.darkMode }}</div>
             <ion-toggle :checked="theme === 'dark'" @ionChange="toggleTheme" />
@@ -789,6 +872,7 @@
       <HomePopup :enabled="isArabic" />
     </ion-content>
     <DailyReadFloatingCTA
+  v-if="showTrackingCircle"
   :locale="lang === 'en' ? 'en' : 'ar'"
   bottom="96px"
   side="16px"
@@ -816,13 +900,19 @@ import {
   IonActionSheet,
   IonIcon
 } from '@ionic/vue'
+import DailyContentImage from '@/components/DailyContentImage.vue'
+import { englishBookName } from '@/services/englishBible'
+import { accountUser, accountsEnabled } from '@/services/accountAuth'
+import { getBibleChapter } from '@/services/bibleOffline'
+import { HOME_HELP_VIDEOS } from '@/config/homeHelp'
+import { DAILY_SOURCES, getDailySource } from '@/config/dailySources'
 import { useHomeCalendar } from '@/composables/useHomeCalendar'
 import '@/theme/day-themes.css'
 import HomePopup from "@/components/HomePopup.vue"
 import OccasionsSection from "@/components/OccasionsSection.vue"
 import DailyPrayerCTANew from "@/components/DailyPrayerCTANew.vue"
 import { onMounted, onBeforeUnmount, ref, computed, watch } from 'vue'
-import { onIonViewDidEnter, onIonViewWillLeave } from '@ionic/vue'
+import { onIonViewDidEnter, onIonViewWillLeave, type DatetimeChangeEventDetail } from '@ionic/vue'
 import { useRouter, useRoute } from 'vue-router'
 import Papa from 'papaparse'
 import html2canvas from 'html2canvas'
@@ -837,9 +927,8 @@ import { Capacitor } from '@capacitor/core'
 import { useIonRouter } from '@ionic/vue'
 
 import CopticSection from '@/components/CopticSection.vue'
-import StreakRewards from '@/components/StreakRewards.vue'
 
-import { shareOutline, volumeHighOutline, bookOutline, shareSocial } from 'ionicons/icons'
+import { shareOutline, volumeHighOutline, bookOutline, shareSocial, informationCircleOutline, personCircleOutline } from 'ionicons/icons'
 import { readDayCache, writeDayCache } from '@/utils/dayCache'
 import { scheduleDailyReminder, disableDailyReminder, sendTestReminder } from '@/services/reminder'
 
@@ -1032,28 +1121,27 @@ onMounted(() => {
 })
 
 function applyLangFromQueryOnce() {
-  const qLang = typeof route.query.lang === 'string' ? route.query.lang : ''
-  if (qLang === 'en' || qLang === 'ar') {
-    lang.value = qLang as Lang
-    localStorage.setItem('mk_lang', lang.value)
+  const queryLang = route.query.lang
+  if (route.name !== 'Home' || (queryLang !== 'en' && queryLang !== 'ar')) return false
 
-    const q = { ...route.query }
-    delete (q as any).lang
-    router.replace({ query: q })
-  }
+  const changed = lang.value !== queryLang
+  lang.value = queryLang
+  localStorage.setItem('mk_lang', queryLang)
+  const query = { ...route.query }
+  delete query.lang
+  void router.replace({ query })
+  return changed
 }
 
 const allowFuture = computed(() => route.query.debugFuture === '1')
 
 // ====== Settings modal ======
 const showSettings = ref(false)
+const showTrackingCircle = ref(localStorage.getItem('mk_show_reading_circle') !== '0')
+watch(showTrackingCircle, value => localStorage.setItem('mk_show_reading_circle', value ? '1' : '0'))
+const showHomeHelp = ref(false)
+const helpVideos = computed(() => HOME_HELP_VIDEOS[lang.value])
 const showAbout = ref(false)
-
-watch(
-  () => route.query.lang,
-  () => applyLangFromQueryOnce(),
-  { immediate: true }
-)
 
 watch(
   () => route.query.modal,
@@ -1078,13 +1166,26 @@ function syncLangFromStorage() {
 
 onMounted(() => {
   const handler = () => {
+    const previous = lang.value
     syncLangFromStorage()
-    const iso = String(selectedDateISO.value).substring(0, 10)
-    loadByDate(iso).catch(console.error)
+    if (previous !== lang.value) void loadByDate(selectedDateISO.value)
   }
 
+  const refreshAccountPreferences = () => {
+    theme.value = localStorage.getItem('mk_theme') === 'dark' ? 'dark' : 'light'
+    fontScale.value = Number(localStorage.getItem('mk_fontScale') || '1')
+    reminderEnabled.value = localStorage.getItem('mk_reminder_enabled') === '1'
+    reminderTime.value = localStorage.getItem('mk_reminder_time') || '09:00'
+    showTrackingCircle.value = localStorage.getItem('mk_show_reading_circle') !== '0'
+    applyPrefs()
+    window.dispatchEvent(new Event('mk:lang-changed'))
+  }
   window.addEventListener('mk:lang-changed', handler)
-  onBeforeUnmount(() => window.removeEventListener('mk:lang-changed', handler))
+  window.addEventListener('mk:account-restored', refreshAccountPreferences)
+  onBeforeUnmount(() => {
+    window.removeEventListener('mk:lang-changed', handler)
+    window.removeEventListener('mk:account-restored', refreshAccountPreferences)
+  })
 })
 
 function closeAbout() {
@@ -1096,7 +1197,10 @@ function closeAbout() {
 
 // ====== Share sheet ======
 const showShareSheet = ref(false)
-const captureRef = ref<HTMLElement | null>(null)
+const dayShareRef = ref<HTMLElement | null>(null)
+const copticSectionRef = ref<InstanceType<typeof CopticSection> | null>(null)
+const exportCopticWords = computed(() => copticSectionRef.value?.getShareWords() ?? [])
+const isSharingDayImage = ref(false)
 const isCapturing = ref(false)
 type ShareKind = 'story' | 'verse' | 'reflection' | 'bible' | 'agbia' | 'coptic' | 'training'
 
@@ -1161,55 +1265,41 @@ function raf2() {
   );
 }
 async function shareAsImageWeb() {
-  if (noData.value || isLoading.value) return
+  if (!hasDailyContent.value || isSharingDayImage.value) return
 
   showShareSheet.value = false
-  await new Promise(r => setTimeout(r, 50))
-
-  const el = captureRef.value
-  if (!el) return
-
-  const wrap = el.querySelector('.wrap') as HTMLElement | null
-  if (!wrap) return
-
-  isCapturing.value = true
-  await new Promise(requestAnimationFrame)
-
-  const prevWrapTransform = wrap.style.transform
-  wrap.style.transform = 'none'
-  const restore = forceHideNoCapture(wrap)
-  await raf2()
+  isSharingDayImage.value = true
   try {
-    await (document as any).fonts?.ready
+    await nextTick()
+    const exportEl = dayShareRef.value
+    if (!exportEl) return
+    await document.fonts?.ready
 
-    const canvas = await html2canvas(wrap, {
-      backgroundColor: '#ffffff',
+    const canvas = await html2canvas(exportEl, {
+      backgroundColor: '#f3f8f7',
       useCORS: true,
-      scale: Math.min(3, window.devicePixelRatio * 2)
+      scale: 1.5,
+      windowWidth: 1200,
+      ignoreElements: element => element.tagName === 'IMG',
+      width: exportEl.scrollWidth,
+      height: exportEl.scrollHeight,
     })
+    const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'))
+    if (!blob) throw new Error('Image export failed')
 
-    const blob: Blob | null = await new Promise(resolve =>
-      canvas.toBlob(b => resolve(b), 'image/png')
-    )
-
-    if (!blob || blob.size < 1000) {
-      alert('فشل إنشاء الصورة')
-      return
-    }
-
-    const fileName = `ma3an-kol-youm-${Date.now()}.png`
     const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = fileName
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
-    URL.revokeObjectURL(url)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `ma3an-kol-youm-${selectedDateISO.value}.png`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  } catch (error) {
+    console.error(error)
+    alert(isArabic.value ? 'تعذّر إنشاء الصورة.' : 'Unable to create the image.')
   } finally {
-    restore()
-    wrap.style.transform = prevWrapTransform || ''
-    isCapturing.value = false
+    isSharingDayImage.value = false
   }
 }
 async function shareSectionImage(kind: ShareKind) {
@@ -1320,15 +1410,15 @@ const shareButtons = computed(() => {
   // ✅ Web: text + image
   if (isWeb.value) {
     return [
-      { text: 'مشاركة كنص', handler: () => { void shareAsText() } },
-      { text: 'مشاركة كصورة', handler: () => { void shareAsImageWeb() } },
-      { text: 'إلغاء', role: 'cancel' }
+      { text: isArabic.value ? 'مشاركة كنص' : 'Share text', handler: () => { void shareAsText() } },
+      { text: isArabic.value ? 'مشاركة كصورة' : 'Download image', handler: () => { void shareAsImageWeb() } },
+      { text: isArabic.value ? 'إلغاء' : 'Cancel', role: 'cancel' }
     ]
   }
   // ✅ Mobile: text only
   return [
-    { text: 'مشاركة كنص', handler: () => { void shareAsText() } },
-    { text: 'إلغاء', role: 'cancel' }
+    { text: isArabic.value ? 'مشاركة كنص' : 'Share text', handler: () => { void shareAsText() } },
+    { text: isArabic.value ? 'إلغاء' : 'Cancel', role: 'cancel' }
   ]
 })
 
@@ -1337,15 +1427,6 @@ const APP_BASE_URL = new URL(import.meta.env.BASE_URL, window.location.origin).t
 const CONTENT_BASE = Capacitor.isNativePlatform()
   ? 'https://nancyhenry89.github.io/ma3ankolyoum/content'
   : new URL('content', APP_BASE_URL).toString().replace(/\/$/, '')
-
-// ====== Sheets ======
-const SHEET_CSV_URL_AR =
-  'https://docs.google.com/spreadsheets/d/e/2PACX-1vRzBoz5JKy5BfRIXlo_rOSIYsce_9oXsLG9R07CvC3-MztLmg3vv7EYoNLFdt9YmL21tv8XYevOxedh/pub?gid=0&single=true&output=csv'
-
-const SHEET_CSV_URL_EN =
-  'https://docs.google.com/spreadsheets/d/e/2PACX-1vRWXF9eFCtpOgzUaGeiNL4_j7_5naGVewHbW4iwU-l4FqQmv0b_25Snb__igfxess03wAjdJ6A9vThP/pub?gid=0&single=true&output=csv'
-
-const sheetUrl = computed(() => (lang.value === 'en' ? SHEET_CSV_URL_EN : SHEET_CSV_URL_AR))
 
 function todayISO(): string {
   const d = new Date()
@@ -1360,9 +1441,17 @@ const ui = computed(() => {
   if (lang.value === 'en') {
     return {
       share: 'Share',
+      story: 'Story',
+      verse: 'Verse',
       reflection: 'Meditation',
       bible: 'Bible',
       agbia: 'Agpeya',
+      liturgy: 'Divine Liturgy',
+      noLiturgyQuote: 'No liturgy quote for this day.',
+      agpeyaAudio: 'Listen to the Agpeya',
+      help: 'How to use the app',
+      noHelpVideos: 'Help videos will appear here when available.',
+      trackingCircle: 'Show floating reading circle',
       training: 'A Step Forward',
 comingSoon: 'Available now on Google Play and App Store',
 
@@ -1393,9 +1482,17 @@ comingSoon: 'Available now on Google Play and App Store',
 
   return {
     share: 'مشاركة',
+    story: 'القصة',
+    verse: 'الآية',
     reflection: 'التأمل',
     bible: 'الكتاب المقدس',
     agbia: 'الأجبية',
+    liturgy: 'القداس',
+    noLiturgyQuote: 'لا توجد أقوال عن القداس لهذا اليوم.',
+    agpeyaAudio: 'اسمع الأجبية',
+    help: 'طريقة استخدام التطبيق',
+    noHelpVideos: 'ستظهر فيديوهات الشرح هنا عند توفرها.',
+    trackingCircle: 'إظهار دائرة متابعة القراءة',
     training: 'خطوة لقدام',
     comingSoon: 'متاح الآن على Google Play و App Store',
 
@@ -1475,16 +1572,22 @@ const isTodaySelected = computed(() => {
   return String(selectedDateISO.value).substring(0, 10) === todayISOComputed.value
 })
 
-function onDateChange(ev: any) {
-  const iso = String(ev.detail.value || '').substring(0, 10)
-  console.log("HOME picked date:", iso)
+const maxSelectableDate = computed(() => {
+  if (!allowFuture.value) return todayISOComputed.value
 
-  if (!iso) return
-  if (!allowFuture.value && iso > todayISOComputed.value) return
+  const latestContentYear = Math.max(...Object.keys(DAILY_SOURCES).map(Number))
+  const endOfContentYear = `${latestContentYear}-12-31`
+  return endOfContentYear > todayISOComputed.value ? endOfContentYear : todayISOComputed.value
+})
 
-  selectedDateISO.value = iso
+function onDateChange(ev: CustomEvent<DatetimeChangeEventDetail>) {
+  if (typeof ev.detail.value !== 'string') return
+
+  const iso = ev.detail.value.substring(0, 10)
+  if (!iso || iso > maxSelectableDate.value) return
+
   showDatePicker.value = false
-  loadByDate(iso)
+  selectDate(iso)
 }
 
 /* ============================
@@ -1660,7 +1763,12 @@ async function shareAsText() {
     if (sections.length) lines.push(sections.map(s => `• ${s}`).join('\n'))
   }
 
-  if (agbia.value) {
+  if (is2027Home.value && liturgyQuote.value) {
+    lines.push(`\n${ui.value.liturgy}`, liturgyQuote.value)
+    if (liturgyQuoteAuthor.value) lines.push(liturgyQuoteAuthor.value)
+  }
+
+  if (!is2027Home.value && agbia.value) {
     lines.push('\nالأجبية:')
     lines.push(agbia.value)
     if (agbia_author.value) lines.push(`(${agbia_author.value})`)
@@ -1700,6 +1808,12 @@ const verseRef = ref('')
 const reflection = ref('')
 
 const training = ref('')
+const homeImage = ref('')
+const homeImageAlt = ref('')
+const trainingImage = ref('')
+const trainingImageAlt = ref('')
+const liturgyQuote = ref('')
+const liturgyQuoteAuthor = ref('')
 
 const announcement = ref('')
 const hasAnnouncement = computed(() => !!String(announcement.value).trim())
@@ -1791,7 +1905,7 @@ const bookNameMapEn: Record<string, string> = { Matthew: 'Matthew' }
 function getBookName(key: string) {
   const k = (key || '').trim()
   if (!k) return ''
-  return isArabic.value ? (bookNameMapAr[k] || k) : (bookNameMapEn[k] || k)
+  return isArabic.value ? (bookNameMapAr[k] || k) : (bookNameMapEn[k] || englishBookName(k))
 }
 
 const bibleLabel = computed(() => {
@@ -1828,29 +1942,27 @@ const previewSections = computed(() => {
   return list.length ? list : bibleItems.value
 })
 
+let previewRequest = 0
 async function loadChapterPreview(bookKey: string, chapter: number) {
+  const request = ++previewRequest
+  const language = lang.value
+  const date = selectedDateISO.value
+  chapterPreview.value = null
   try {
     const slug = String(bookKey || 'Matthew').toLowerCase()
-    const url = `${CONTENT_BASE}/bible/${slug}/${chapter}.json`
+    if (language === 'en' && !is2027Home.value) return
+    const json = await getBibleChapter(slug, chapter, language)
+    if (request !== previewRequest || date !== selectedDateISO.value || language !== lang.value) return
 
-    const res = await fetch(url, { cache: 'no-store' })
-    if (!res.ok) {
-      console.warn('Preview JSON not found:', url)
-      chapterPreview.value = null
-      return
-    }
-
-    const json = await res.json()
     chapterPreview.value = {
       bookName: String(json.bookName || ''),
-      bookNameEn: String(json.bookNameEn || ''),
+      bookNameEn: String(json.bookNameEn || (language === 'en' ? json.bookName : '') || ''),
       chapter: Number(json.chapter || chapter),
       chapterTitle: String(json.chapterTitle || ''),
-      sections: (json.sections || []).map((s: any) => ({ title: String(s.title || '') }))
+      sections: (json.sections || []).map((section: { title?: string }) => ({ title: String(section.title || '') }))
     }
-  } catch (e) {
-    console.error('Failed to load chapter preview', e)
-    chapterPreview.value = null
+  } catch (error) {
+    console.error('Failed to load chapter preview', error)
   }
 }
 
@@ -1889,10 +2001,16 @@ const isLoading = ref(false)
 const noData = ref(false)
 const noDataMsg = ref('')
 
-// ===== cache helpers =====
-function cacheKey(iso: string) {
-  return `${lang.value}:${String(iso).substring(0, 10)}`
-}
+const hasDailyContent = computed(() => !isLoading.value && !noData.value)
+const homeDateLabel = computed(() => {
+  if (hasDailyContent.value && gregorianDate.value) return gregorianDate.value
+
+  const date = new Date(`${selectedDateISO.value}T00:00:00Z`)
+  return date.toLocaleDateString(isArabic.value ? 'ar-EG' : 'en-GB', {
+    dateStyle: 'full',
+    timeZone: 'UTC',
+  })
+})
 
 function normalizeKeys(row: any) {
   const out: Record<string, any> = {}
@@ -1950,6 +2068,12 @@ oc_sub_title.value = c.oc_sub_title || ''
   daily_audio.value = c.daily_audio || ''
 
   training.value = c.training || ''
+  homeImage.value = c.homeImage || ''
+  homeImageAlt.value = c.homeImageAlt || ''
+  trainingImage.value = c.trainingImage || ''
+  trainingImageAlt.value = c.trainingImageAlt || ''
+  liturgyQuote.value = c.liturgyQuote || ''
+  liturgyQuoteAuthor.value = c.liturgyQuoteAuthor || ''
 
   bibleBookKey.value = (c.bibleBookKey || 'Matthew').trim()
   bibleChapter.value = Number(c.bibleChapter || 1)
@@ -1984,6 +2108,12 @@ oc_sub_title.value = ''
   agbia.value = ''
   agbia_author.value = ''
   training.value = ''
+  homeImage.value = ''
+  homeImageAlt.value = ''
+  trainingImage.value = ''
+  trainingImageAlt.value = ''
+  liturgyQuote.value = ''
+  liturgyQuoteAuthor.value = ''
   announcement.value = ''
   occasional.value = ''
   occasional_data.value = ''
@@ -2000,22 +2130,29 @@ oc_sub_title.value = ''
 }
 
 // ===== rows cache =====
-const rowsCache = ref<Record<Lang, any[] | null>>({ ar: null, en: null })
+const rowsCache = new Map<string, Promise<Record<string, string>[]>>()
 
-async function fetchRows() {
-  const key = lang.value
-  if (rowsCache.value[key]) return rowsCache.value[key]!
+function fetchRows(url: string) {
+  const cached = rowsCache.get(url)
+  if (cached) return cached
 
-  const res = await fetch(sheetUrl.value, { cache: 'no-store' })
-  const csv = await res.text()
+  const request = fetch(url, { cache: 'no-store' })
+    .then(async response => {
+      if (!response.ok) throw new Error(`Daily content loading failed: ${response.status}`)
 
-  const parsed = Papa.parse(csv, { header: true, skipEmptyLines: true })
-  const rows = (parsed.data as any[])
-    .map(r => normalizeKeys(r))
-    .filter(r => r.date_iso)
+      const parsed = Papa.parse<Record<string, string>>(await response.text(), {
+        header: true,
+        skipEmptyLines: true,
+      })
+      return parsed.data.map(normalizeKeys).filter(row => row.date_iso)
+    })
+    .catch(error => {
+      rowsCache.delete(url)
+      throw error
+    })
 
-  rowsCache.value[key] = rows
-  return rows
+  rowsCache.set(url, request)
+  return request
 }
 
 function applyRow(rowRaw: any) {
@@ -2093,6 +2230,13 @@ oc_sub_title.value = pick(row, 'oc_sub_title', 'occasions_sub_title', 'occasion_
   agbia_sunset.value = pick(row, 'sunset', 'agbia_sunset', 'ghoroub')
   agbia_sleep.value  = pick(row, 'sleep', 'agbia_sleep', 'noum')
 
+  homeImage.value = pick(row, 'home_image', 'home_image_url')
+  homeImageAlt.value = pick(row, 'home_image_alt')
+  trainingImage.value = pick(row, 'training_image', 'training_image_url')
+  trainingImageAlt.value = pick(row, 'training_image_alt')
+  liturgyQuote.value = pick(row, 'liturgy_quote', 'liturgy')
+  liturgyQuoteAuthor.value = pick(row, 'liturgy_quote_author', 'liturgy_author')
+
   // Training
   training.value = pick(
     row,
@@ -2107,29 +2251,8 @@ oc_sub_title.value = pick(row, 'oc_sub_title', 'occasions_sub_title', 'occasion_
   )
 }
 
-async function refreshHomeFromNetwork(targetISO: string) {
-  const rows = await fetchRows()
-  const toISO = (r: any) => String(r.date_iso || '').trim().substring(0, 10)
-
-  let found = rows.find(r => toISO(r) === targetISO) || null
-
-  if (!found) {
-    const sorted = [...rows]
-      .filter(r => toISO(r))
-      .sort((a, b) => toISO(a).localeCompare(toISO(b)))
-    found = sorted[sorted.length - 1] || null
-  }
-
-  if (!found) {
-    clearData()
-    noData.value = true
-    noDataMsg.value = 'لا توجد بيانات متاحة لهذا اليوم.'
-    return
-  }
-
-  applyRow(found)
-
-  writeDayCache(cacheKey(targetISO), {
+function saveDailyContent(targetISO: string, language: Lang) {
+  writeDayCache(targetISO, {
     dateISO: targetISO,
     gregorianDate: gregorianDate.value,
     copticDate: copticDate.value,
@@ -2140,13 +2263,19 @@ async function refreshHomeFromNetwork(targetISO: string) {
     verseText: verseText.value,
     verseRef: verseRef.value,
     oc_content: oc_content.value,
-oc_media: oc_media.value,
-oc_bg: oc_bg.value,
+    oc_media: oc_media.value,
+    oc_bg: oc_bg.value,
 
     reflection: reflection.value,
     agbia: agbia.value,
     agbia_author: agbia_author.value,
     training: training.value,
+    homeImage: homeImage.value,
+    homeImageAlt: homeImageAlt.value,
+    trainingImage: trainingImage.value,
+    trainingImageAlt: trainingImageAlt.value,
+    liturgyQuote: liturgyQuote.value,
+    liturgyQuoteAuthor: liturgyQuoteAuthor.value,
     bibleBookKey: bibleBookKey.value,
     bibleChapter: bibleChapter.value,
     bibleTitle: bibleTitle.value,
@@ -2157,17 +2286,18 @@ oc_bg: oc_bg.value,
     occasional_data: occasional_data.value,
     daily_audio: daily_audio.value,
     oc_vid: oc_vid.value,
-oc_title: oc_title.value,
-oc_sub_title: oc_sub_title.value,
+    oc_title: oc_title.value,
+    oc_sub_title: oc_sub_title.value,
 
-    baker: pick(normalizeKeys(found), 'baker') || '',
-    third: pick(normalizeKeys(found), 'third') || '',
-    sixth: pick(normalizeKeys(found), 'sixth') || '',
-    ninth: pick(normalizeKeys(found), 'ninth') || '',
-    sunset: pick(normalizeKeys(found), 'sunset') || '',
-    sleep: pick(normalizeKeys(found), 'sleep') || '',
-  })
+    baker: agbia_baker.value,
+    third: agbia_third.value,
+    sixth: agbia_sixth.value,
+    ninth: agbia_ninth.value,
+    sunset: agbia_sunset.value,
+    sleep: agbia_sleep.value,
+  }, `home:${language}`)
 }
+
 function addDaysISO(iso: string, days: number) {
   const [y, m, d] = iso.substring(0, 10).split('-').map(Number)
   const date = new Date(y, m - 1, d)
@@ -2181,7 +2311,7 @@ function addDaysISO(iso: string, days: number) {
 }
 
 function selectDate(iso: string) {
-  if (!allowFuture.value && iso > todayISOComputed.value) return
+  if (iso > maxSelectableDate.value) return
 
   selectedDateISO.value = iso
   loadByDate(iso).catch(console.error)
@@ -2192,46 +2322,64 @@ function goPrevDay() {
 }
 
 function goNextDay() {
-  const next = addDaysISO(selectedDateISO.value, 1)
-  if (next > todayISOComputed.value) return
-  selectDate(next)
+  selectDate(addDaysISO(selectedDateISO.value, 1))
 }
 
 function goToday() {
   selectDate(todayISOComputed.value)
 }
+let dailyContentRequest = 0
+
 async function loadByDate(dateISO: string) {
-  const targetISO = String(dateISO).trim().substring(0, 10)
+  const request = ++dailyContentRequest
+  const targetISO = dateISO.trim().substring(0, 10)
+  const language = lang.value
+  const scope = `home:${language}`
+  const cached = readDayCache(targetISO, scope)
 
-  const cached = readDayCache(cacheKey(targetISO))
-  if (cached) {
-    isLoading.value = false
-    noData.value = false
-    noDataMsg.value = ''
-    applyCachedDay(cached)
-    refreshHomeFromNetwork(targetISO).catch(console.error)
-    return
-  }
-
-  isLoading.value = true
+  isLoading.value = !cached
   noData.value = false
   noDataMsg.value = ''
+  if (cached) applyCachedDay(cached)
 
   try {
-    await refreshHomeFromNetwork(targetISO)
-  } catch (e) {
-    console.error(e)
+    const url = getDailySource(targetISO, language)
+    const rows = url ? await fetchRows(url) : []
+    if (request !== dailyContentRequest) return
+
+    const rowDate = (row: Record<string, string>) => row.date_iso.trim().substring(0, 10)
+    const exactRow = rows.find(row => rowDate(row) === targetISO)
+    const legacyFallback = targetISO.startsWith('2026-') && !exactRow
+      ? [...rows].sort((a, b) => rowDate(b).localeCompare(rowDate(a)))[0]
+      : undefined
+    const row = exactRow ?? legacyFallback
+
+    if (row) {
+      applyRow(row)
+      saveDailyContent(targetISO, language)
+    } else {
+      clearData()
+      noData.value = true
+    }
+  } catch (error) {
+    if (request !== dailyContentRequest) return
+
+    console.error('Daily content loading failed:', error)
+    if (cached) return
+
     clearData()
     noData.value = true
-    noDataMsg.value = 'حصلت مشكلة في تحميل البيانات. تأكد من الإنترنت.'
+    noDataMsg.value = isArabic.value
+      ? 'حصلت مشكلة في تحميل البيانات. تأكد من الإنترنت.'
+      : 'Could not load daily content. Check your internet connection.'
   } finally {
-    isLoading.value = false
+    if (request === dailyContentRequest) isLoading.value = false
   }
 }
 
 // ===== Navigation =====
 function openChapter() {
-  if (!isArabic.value) return
+  if (!hasBible.value || (!isArabic.value && !is2027Home.value)) return
 
   const bookKey = bibleBookKey.value || "Matthew"
   const ch = bibleChapter.value || 1
@@ -2239,52 +2387,45 @@ function openChapter() {
   router.push({
     name: "Chapter",
     params: { bookKey, chapter: String(ch) },
-    query: { d: selectedDateISO.value }, // ✅ same day from sheet
+    query: { d: selectedDateISO.value, lang: lang.value }, // ✅ same day from sheet
   })
 }
 
 function openSaint() {
-  if (!isArabic.value) return
-  router.push(`/saint/${selectedDateISO.value}`)
+  if (!isArabic.value && !is2027Home.value) return
+  router.push({ path: `/saint/${selectedDateISO.value}`, query: { lang: lang.value } })
 }
 
 function openAgbiaAudio() {
-  if (!isArabic.value) return
-  const iso = String(selectedDateISO.value).substring(0, 10)
-  router.push({ path: `/agbia-audio/${iso}` })
+  const iso = selectedDateISO.value
+  router.push({ path: `/agbia-audio/${iso}`, query: { lang: lang.value } })
 }
 
 // ===== init =====
-const initialISO = String(selectedDateISO.value).substring(0, 10)
-const cachedInit = readDayCache(cacheKey(initialISO))
+isLoading.value = true
 
-if (cachedInit) {
-  applyCachedDay(cachedInit)
-  noData.value = false
-  noDataMsg.value = ''
-  isLoading.value = false
-} else {
-  isLoading.value = true
+function selectedDateFromQuery() {
+  if (typeof route.query.date !== 'string') return null
+  const date = route.query.date.substring(0, 10)
+  const day = new Date(`${date}T00:00:00Z`)
+  return Number.isFinite(day.getTime())
+    && day.toISOString().substring(0, 10) === date
+    && date <= maxSelectableDate.value ? date : null
 }
+
+watch(() => [route.name, route.query.lang, route.query.date], () => {
+  if (route.name !== 'Home') return
+  const languageChanged = applyLangFromQueryOnce()
+  const date = selectedDateFromQuery()
+  if (date && date !== selectedDateISO.value) selectDate(date)
+  else if (languageChanged) void loadByDate(selectedDateISO.value)
+})
 
 onMounted(async () => {
   applyPrefs()
   applyLangFromQueryOnce()
-
-  const queryDate = typeof route.query.date === 'string'
-    ? route.query.date.substring(0, 10)
-    : null
-
-  if (queryDate) {
-    if (!allowFuture.value && queryDate > todayISO()) return
-    selectedDateISO.value = queryDate
-    loadByDate(queryDate)
-  } else {
-    const iso = String(selectedDateISO.value).substring(0, 10)
-    const cached = readDayCache(cacheKey(iso))
-    if (cached) refreshHomeFromNetwork(iso).catch(console.error)
-    else loadByDate(iso).catch(console.error)
-  }
+  selectedDateISO.value = selectedDateFromQuery() ?? selectedDateISO.value
+  void loadByDate(selectedDateISO.value)
 
   if (!isWeb.value && reminderEnabled.value) {
     if (await hasReminderPermission()) {
@@ -2295,6 +2436,68 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.day-export-host { position: fixed; inset-block-start: 0; inset-inline-start: -20000px; }
+.day-export {
+  box-sizing: border-box;
+  width: 1100px;
+  padding: 28px;
+  background: #f1f5f4;
+  color: #142427;
+  font: 650 25px/1.55 system-ui, 'Noto Naskh Arabic', sans-serif;
+}
+.day-export[lang="ar"] { font-family: 'Noto Naskh Arabic', system-ui, sans-serif; }
+.day-export header {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 22px;
+  align-items: center;
+  padding: 14px 22px;
+  margin-bottom: 16px;
+  border-radius: 16px;
+  background: #183c3e;
+  color: white;
+}
+.day-export-heading strong { font-size: 24px; font-weight: 750; color: #c8ede8; }
+.day-export h1 { font-size: 37px; font-weight: 850; line-height: 1.2; }
+.day-export-meta {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  border-inline-start: 2px solid #6b9c98;
+  padding-inline-start: 18px;
+  font-size: 21px;
+  font-weight: 750;
+  line-height: 1.4;
+}
+.day-export h1, .day-export h2, .day-export p { margin: 0; }
+.day-export p + p { margin-block-start: 6px; }
+.day-export p { white-space: pre-line; }
+.day-export-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.day-export section { padding: 17px 20px; margin-bottom: 13px; border-radius: 14px; background: white; overflow-wrap: anywhere; }
+.day-export h2 { margin-bottom: 8px; font-size: 28px; font-weight: 850; color: #135853; }
+.day-export footer { text-align: center; color: #385653; font-size: 18px; }
+.home-info { --color: var(--mk-accent); margin-block: 0 2px; }
+.agpeya-audio-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  margin-block: 8px;
+  padding: 9px 14px;
+  border: 1px solid var(--mk-border);
+  border-radius: 12px;
+  background: var(--mk-card);
+  color: var(--mk-text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.agpeya-audio-row ion-icon, .agpeya-audio-arrow { color: var(--mk-accent); }
+.agpeya-audio-arrow { margin-inline-start: auto; }
+.daily-quote { margin-inline: 0; white-space: pre-line; }
+.help-links li { margin-block: 12px; }
+
   /* =========================================================
      Theme variables (keep as-is)
   ========================================================= */
@@ -2697,65 +2900,48 @@ onMounted(async () => {
   background: linear-gradient(135deg, #ffd166, #bfa14a);
   color: #1a1400;
 }
-.langBtn{
-
+.home-entry-tools {
   position: absolute;
-  top: -4px;
-  right: 0;
-  opacity: 1;
-  background: rgba(255,255,255,0.60);
-  border-radius: 12px;
-  backdrop-filter: blur(8px);
-  padding: 6px 10px;
-  z-index: 3;
+  top: calc(env(safe-area-inset-top) + 18px);
+  right: 16px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
-.langFlag{
-  font-size: 22px;     /* حجم العلم */
-  line-height: 1;
-  display: inline-block;
+.home-entry-tools.accounts-available {
+  position: relative;
+  top: auto;
+  right: auto;
+  margin-bottom: 10px;
 }
-
-.langBtn{
-  position: absolute;
-  top: -4px;
-  right: 0;
-  opacity: 1;
-  background: rgba(255,255,255,0.65);
-  border-radius: 12px;
-  backdrop-filter: blur(8px);
-  padding: 6px 8px;
-  z-index: 3;
+.home-entry-tools ion-button {
+  min-height: 38px;
+  margin: 0;
+  --border-radius: 12px;
 }
-
-.home.theme-dark .langBtn{
-  background: rgba(0,0,0,0.35);
+.langBtn {
+  --background: var(--mk-card);
+  --color: var(--mk-text);
+  --border-color: var(--mk-border);
+  --border-width: 1px;
+  --border-style: solid;
+  --padding-start: 10px;
+  --padding-end: 10px;
 }
-.langFlag{
-  font-size: 22px;     /* حجم العلم */
-  line-height: 1;
-  display: inline-block;
+.langFlag { font-size: 22px; line-height: 1; }
+.home-account-btn {
+  --background: linear-gradient(110deg, #176773, #354e92);
+  --background-hover: #285d84;
+  --color: #fff;
+  --padding-start: 11px;
+  --padding-end: 11px;
+  font-weight: 750;
+  font-size: 0.88rem;
+  letter-spacing: 0;
+  text-transform: none;
 }
-
-.langBtn{
-  position: absolute;
-  top: -4px;
-  right: 0;
-  opacity: 1;
-  background: rgba(255,255,255,0.65);
-  border-radius: 12px;
-  backdrop-filter: blur(8px);
-  padding: 6px 8px;
-  z-index: 3;
-}
-
-.home.theme-dark .langBtn{
-  background: rgba(0,0,0,0.35);
-}
-
-.home.theme-dark .langBtn{
-  background: rgba(0,0,0,0.30);
-}
-.langTxt{ font-weight: 900; letter-spacing: 0.5px; }
+.home-account-btn ion-icon { font-size: 1.12rem; }
 
 .home.lang-en .text,
 .home.lang-en .mini-body,

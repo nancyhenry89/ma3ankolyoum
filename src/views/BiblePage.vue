@@ -1,5 +1,5 @@
 <template>
-    <ion-page dir="rtl" class="bible">
+    <ion-page :dir="isArabic ? 'rtl' : 'ltr'" :lang="lang" class="bible">
       <ion-header :translucent="true">
         <ion-toolbar>
           <ion-buttons slot="start">
@@ -29,7 +29,7 @@
     :value="b.key"
   >
               <ion-item slot="header" class="bookHeader">
-                <ion-label class="bookName">{{ b.nameAr }}</ion-label>
+                <ion-label class="bookName">{{ isArabic ? b.nameAr : englishBookName(b.key) }}</ion-label>
                 <div class="bookMeta" v-if="availability[b.key]?.checking">
                   {{ isArabic ? 'جاري التحميل…' : 'Loading…' }}
                 </div>
@@ -67,6 +67,7 @@
     IonContent, IonSegment, IonSegmentButton, IonLabel,
     IonAccordionGroup, IonAccordion, IonItem,
   } from '@ionic/vue'
+  import { englishBookName } from '@/services/englishBible'
   import { Capacitor } from '@capacitor/core'
   import { computed, onMounted, ref } from 'vue'
   import { useRouter } from 'vue-router'
@@ -86,7 +87,15 @@
   const isArabic = computed(() => lang.value === 'ar')
   function syncLang() {
     const v = (localStorage.getItem('mk_lang') as Lang) || 'ar'
-    lang.value = v === 'en' ? 'en' : 'ar'
+    const next = v === 'en' ? 'en' : 'ar'
+    if (next === lang.value) return
+    lang.value = next
+    availability.value = {}
+    void syncBibleOffline(next)
+    if (openBook.value) {
+      const book = findBookByKey(openBook.value)
+      if (book) void ensureBookChecked(book)
+    }
   }
   
   // ===== content base (same as ChapterPage) =====
@@ -116,7 +125,7 @@
   const availability = ref<Record<string, AvState>>({})
   
   function cacheKeyForBook(bookKey: string) {
-    return `mk_bible_avail_${bookKey}`
+    return lang.value === 'en' ? `mk_bible_avail_en_${bookKey}` : `mk_bible_avail_${bookKey}`
   }
   function chapterState(b: BookDef, ch: number): boolean | null {
   const st = ensureAvState(b.key)
@@ -216,14 +225,14 @@ function chapterDisabled(b: BookDef, ch: number) {
   
   // ===== open chapter =====
   async function openChapter(b: BookDef, ch: number) {
-  const st = ensureAvState(b.key)
-  if (st.checked[ch] !== true) return
-  router.push(`/chapter/${b.key}/${ch}`)
-}
+    if (chapterDisabled(b, ch)) return
+    await router.push({ name: 'Chapter', params: { bookKey: b.key, chapter: ch }, query: { lang: lang.value } })
+  }
 
   
   // ===== when accordion opens: lazy check chapters =====
   async function ensureBookChecked(b: BookDef) {
+  const language = lang.value
   const st = ensureAvState(b.key)
   if (st.checking) return
 
@@ -232,7 +241,7 @@ function chapterDisabled(b: BookDef, ch: number) {
   const recheckFalseAfter = 10 * 60 * 1000
 
   const isFresh = st.ts && (Date.now() - st.ts) < ttl
-  const canRecheckFalse = !st.ts || (Date.now() - st.ts) > recheckFalseAfter
+  const canRecheckFalse = import.meta.env.DEV || !st.ts || (Date.now() - st.ts) > recheckFalseAfter
 
   st.checking = true
   availability.value = { ...availability.value, [b.key]: { ...st } }
@@ -253,11 +262,11 @@ function chapterDisabled(b: BookDef, ch: number) {
 
       // ✅ لو null/undefined -> check عادي
       
-      const ok = await isChapterAvailableOfflineAware(b.slug, ch)
+      const ok = await isChapterAvailableOfflineAware(b.slug, ch, language)
       st.checked[ch] = ok
 
       // تحديث UI أسرع (مش كل 8)
-      if (ch % 3 === 0) {
+      if (lang.value === language && ch % 3 === 0) {
         availability.value = { ...availability.value, [b.key]: { ...st } }
       }
     }
@@ -265,6 +274,7 @@ function chapterDisabled(b: BookDef, ch: number) {
 
   await Promise.all(Array.from({ length: concurrency }, () => worker()))
 
+  if (lang.value !== language) return
   st.checking = false
   st.ts = Date.now()
   availability.value = { ...availability.value, [b.key]: { ...st } }
@@ -275,8 +285,11 @@ function chapterDisabled(b: BookDef, ch: number) {
   return BOOKS.find(x => x.key === key) || null
 }
 
+const openBook = ref('')
+
 function onGroupChange(ev: any) {
   const openedKey = ev?.detail?.value
+  openBook.value = typeof openedKey === 'string' ? openedKey : ''
   if (!openedKey) return
   const b = findBookByKey(String(openedKey))
   if (!b) return
@@ -294,7 +307,7 @@ function onGroupChange(ev: any) {
   }
   
   onMounted(() => {
-    syncBibleOffline().catch(console.error)
+    syncBibleOffline(lang.value).catch(console.error)
     syncLang()
     window.addEventListener('mk:lang-changed', syncLang)
   

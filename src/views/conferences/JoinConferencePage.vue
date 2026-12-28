@@ -99,7 +99,7 @@
       const user = await ensureAnonAuth()
   
       if (!user) {
-        throw new Error('تعذر تسجيل الدخول مؤقتًا. جربي مرة أخرى.')
+        throw new Error('تعذّر تسجيل الدخول مؤقتًا. يُرجى إعادة المحاولة.')
       }
   
       const conference = await findConferenceByAccess(code.value, password.value)

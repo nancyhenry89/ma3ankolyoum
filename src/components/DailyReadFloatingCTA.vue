@@ -710,6 +710,9 @@ const wrapStyle = computed(() => {
     }
   )
   
+  onMounted(() => window.addEventListener('mk:account-restored', loadReadDays))
+  onBeforeUnmount(() => window.removeEventListener('mk:account-restored', loadReadDays))
+
   async function loadReadDays() {
     const { value } = await Preferences.get({ key: props.storageKey })
     if (!value) {

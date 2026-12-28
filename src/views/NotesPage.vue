@@ -165,7 +165,10 @@
             <div class="chip">{{ formatISO(effectiveTodayISO) }}</div>
           </div>
   
-          <textarea class="ta" v-model="todayNote" :placeholder="ui.notePlaceholder" />
+          <textarea class="ta" :dir="dir" v-model="todayNote" :placeholder="ui.notePlaceholder" />
+          <ion-button v-if="accountsEnabled" fill="clear" :disabled="!todayNote.trim() || sharingNote"
+            @click="shareCurrentNote">{{ isArabic ? 'شارك الملاحظة' : 'Share this note' }}</ion-button>
+          <p v-if="shareNoteError" role="status">{{ shareNoteError }}</p>
           <div class="saved" v-if="savedPulse">{{ ui.saved }}</div>
         </div>
   
@@ -222,6 +225,10 @@
   </template>
   
   <script setup lang="ts">
+  import { accountsEnabled } from "@/services/accountAuth"
+  import { useRouter } from "vue-router"
+  const router = useRouter()
+
   import {
     IonPage,
     IonHeader,
@@ -232,7 +239,7 @@
     IonContent,
     IonButton,
   } from "@ionic/vue";
-  import { computed, onMounted, ref, watch } from "vue";
+  import { onBeforeUnmount, computed, onMounted, ref, watch } from "vue";
   import { useRoute } from "vue-router";
   import html2canvas from "html2canvas";
   import { Capacitor } from "@capacitor/core";
@@ -244,7 +251,11 @@
     getDailyNote,
     setDailyNote,
     clearAllNotesStorage,
+    listCustomHabits,
+    type CustomHabit,
     type HabitKey,
+    type CustomHabitKey,
+    type TrackedHabitKey,
   } from "@/utils/spiritualNotesStore";
   
   import { addDaysISO, diffDaysISO, lastDoneISO } from "@/utils/spiritualNotesLogic";
@@ -403,7 +414,7 @@
   });
   
   /** state */
-  const habits = ref<Record<HabitKey, string[]>>({
+  const habits = ref<Record<HabitKey, string[]> & Partial<Record<CustomHabitKey, string[]>>>({
     morning: [],
     bible: [],
     sleep: [],
@@ -411,17 +422,34 @@
     confession: [],
   });
   
+  const personalHabits = ref<CustomHabit[]>([]);
   const tabs = computed(() => [
-    { key: "morning" as HabitKey, label: isArabic.value ? "باكر" : "Morning" },
-    { key: "bible" as HabitKey, label: isArabic.value ? "الكتاب المقدس" : "Bible" },
-    { key: "sleep" as HabitKey, label: isArabic.value ? "نوم" : "Night" },
-    { key: "communion" as HabitKey, label: isArabic.value ? "تناول" : "Communion" },
-    { key: "confession" as HabitKey, label: isArabic.value ? "اعتراف" : "Confession" },
+    { key: "morning" as TrackedHabitKey, label: isArabic.value ? "باكر" : "Morning" },
+    { key: "bible" as TrackedHabitKey, label: isArabic.value ? "الكتاب المقدس" : "Bible" },
+    { key: "sleep" as TrackedHabitKey, label: isArabic.value ? "نوم" : "Night" },
+    { key: "communion" as TrackedHabitKey, label: isArabic.value ? "تناول" : "Communion" },
+    { key: "confession" as TrackedHabitKey, label: isArabic.value ? "اعتراف" : "Confession" },
+    ...personalHabits.value,
   ]);
   
-  const activeTab = ref<HabitKey>("morning");
+  const activeTab = ref<TrackedHabitKey>("morning");
   
   /** note */
+  const sharingNote = ref(false);
+  const shareNoteError = ref("");
+  async function shareCurrentNote() {
+    if (sharingNote.value) return;
+    sharingNote.value = true;
+    shareNoteError.value = "";
+    try {
+      const date = effectiveTodayISO.value;
+      await setDailyNote(date, todayNote.value);
+      await router.push({ name: "SharedNotes", query: { compose: date } });
+    } catch (error) {
+      console.error(error);
+      shareNoteError.value = isArabic.value ? "تعذّر حفظ الملاحظة." : "Unable to save the note.";
+    } finally { sharingNote.value = false; }
+  }
   const todayNote = ref("");
   const savedPulse = ref(false);
   
@@ -432,6 +460,11 @@
     habits.value.communion = await getHabitDays("communion");
     habits.value.confession = await getHabitDays("confession");
   
+    personalHabits.value = await listCustomHabits();
+    for (const habit of personalHabits.value) {
+      habits.value[habit.key] = await getHabitDays(habit.key);
+    }
+
     todayNote.value = await getDailyNote(effectiveTodayISO.value);
     habits.value = { ...habits.value };
   }
@@ -440,7 +473,11 @@
     load();
   }
   
-  onMounted(load);
+  onMounted(() => {
+    void load();
+    window.addEventListener("mk:account-restored", load);
+  });
+  onBeforeUnmount(() => window.removeEventListener("mk:account-restored", load));
   watch(effectiveTodayISO, load);
   
   /** helpers */
@@ -453,7 +490,7 @@
     if (!y || !m || !d) return "—";
     return isArabic.value ? `${d}/${m}/${y}` : `${m}/${d}/${y}`;
   }
-  function sortedDays(key: HabitKey) {
+  function sortedDays(key: TrackedHabitKey) {
     return [...(habits.value[key] || [])].filter(Boolean).sort().reverse().slice(0, 90);
   }
   function relativeToToday(iso: string) {
@@ -659,6 +696,7 @@
   </script>
   
   <style scoped>
+.ta { text-align: start; }
     /* ===== Theme variables (light default) ===== */
 .notesDetails{
   --mk-bg: #f3f6fb;

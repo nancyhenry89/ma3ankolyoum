@@ -1,4 +1,5 @@
-export const CALENDAR_CSV_URL =
+import { demoContent } from '@/config/demoContent'
+export const CALENDAR_CSV_URL = demoContent('calendar.csv') ??
   'https://docs.google.com/spreadsheets/d/e/2PACX-1vRzBoz5JKy5BfRIXlo_rOSIYsce_9oXsLG9R07CvC3-MztLmg3vv7EYoNLFdt9YmL21tv8XYevOxedh/pub?gid=1379650933&single=true&output=csv'
 
 export const DAY_THEMES = [
@@ -21,5 +22,7 @@ export interface CalendarDay {
   fishAllowed: boolean | null
   prayerTune: { ar: string; en: string }
   reflection: { ar: string; en: string }
+  reflectionImage?: { ar: string; en: string }
+  reflectionImageAlt?: { ar: string; en: string }
   theme: DayTheme
 }

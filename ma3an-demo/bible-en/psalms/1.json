@@ -1,0 +1,8 @@
+{
+  "bookKey": "Psalms",
+  "bookName": "Psalms",
+  "chapter": 1,
+  "chapterTitle": "Sample English Psalm",
+  "sections": [],
+  "verses": [{ "n": 1, "t": "Sample Psalm text for the liturgy reader." }]
+}

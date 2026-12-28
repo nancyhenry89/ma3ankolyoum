@@ -1,0 +1,3 @@
+date_iso,fasting_status,fasting_name_ar,fasting_name_en,abstinence,fish_allowed,prayer_tune_ar,prayer_tune_en,reflection_ar,reflection_en,reflection_image,reflection_image_ar,reflection_image_en,reflection_image_alt_ar,reflection_image_alt_en,theme
+2027-01-01,fasting,صوم تجريبي,Sample fast,yes,no,كيهكي,Kiahk,هذا تأمل تجريبي لعرض الصورة تحته.,This sample reflection has an image below it.,/favicon.png,,,شعار التطبيق للتجربة,Sample app logo,kiahk
+2027-01-02,non-fasting,مناسبة تجريبية,Sample feast,no,yes,سنوي,Annual,تأمل تجريبي ليوم آخر.,A sample reflection for another day.,,,,,,joyful

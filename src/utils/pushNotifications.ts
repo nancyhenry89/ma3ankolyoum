@@ -1,131 +1,108 @@
-import { PushNotifications } from '@capacitor/push-notifications'
+import { FirebaseMessaging } from '@capacitor-firebase/messaging'
 import { Capacitor } from '@capacitor/core'
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore'
-import { db, ensureAnonAuth } from '@/lib/firebase'
+import { deleteDoc, doc, setDoc, serverTimestamp } from 'firebase/firestore'
+import { ref } from 'vue'
+import { auth, db, ensureAnonAuth } from '@/lib/firebase'
+
 let initialized = false
-async function savePushToken(token: string) {
-    try {
-      const user = await ensureAnonAuth()
-  
-      if (!user) {
-        console.error('[PUSH] Could not authenticate device')
-        return
-      }
-  
-      await setDoc(
-        doc(db, 'pushTokens', token),
-        {
-          token,
-          uid: user.uid,
-          platform: Capacitor.getPlatform(),
-          updatedAt: serverTimestamp(),
-        },
-        { merge: true }
-      )
-  
-      console.log('[PUSH] Token saved to Firestore')
-    } catch (error) {
-      console.error('[PUSH] Failed to save token:', error)
-    }
+let token = ''
+const registeredTokenKey = 'mk_competition_device_token'
+export const competitionNotifications = ref(localStorage.getItem('mk_competition_push') === '1')
+
+function deviceRow(uid: string, deviceToken: string) {
+  return doc(db, 'accounts', uid, 'devices', deviceToken)
+}
+
+export async function removeCompetitionDevice(uid: string) {
+  const saved = localStorage.getItem(registeredTokenKey)
+  if (saved) await deleteDoc(deviceRow(uid, saved))
+  localStorage.removeItem(registeredTokenKey)
+}
+
+async function registerCompetitionDevice(deviceToken: string) {
+  const user = auth.currentUser
+  if (!competitionNotifications.value || !user || user.isAnonymous || !user.emailVerified) return
+  const previous = localStorage.getItem(registeredTokenKey)
+  if (previous && previous !== deviceToken) await deleteDoc(deviceRow(user.uid, previous))
+  await setDoc(deviceRow(user.uid, deviceToken), {
+    token: deviceToken,
+    language: localStorage.getItem('mk_lang') === 'en' ? 'en' : 'ar',
+    updatedAt: serverTimestamp(),
+  })
+  localStorage.setItem(registeredTokenKey, deviceToken)
+}
+
+export async function setCompetitionNotifications(enabled: boolean) {
+  const user = auth.currentUser
+  if (!Capacitor.isNativePlatform() || !user || user.isAnonymous) return false
+  if (!enabled) {
+    await removeCompetitionDevice(user.uid)
+    competitionNotifications.value = false
+    localStorage.removeItem('mk_competition_push')
+    return false
   }
+
+  let permission = await FirebaseMessaging.checkPermissions()
+  if (permission.receive === 'prompt' || permission.receive === 'prompt-with-rationale') {
+    permission = await FirebaseMessaging.requestPermissions()
+  }
+  if (permission.receive !== 'granted') return false
+  if (!token) token = (await FirebaseMessaging.getToken()).token
+  competitionNotifications.value = true
+  try {
+    await registerCompetitionDevice(token)
+    localStorage.setItem('mk_competition_push', '1')
+  } catch (error) {
+    competitionNotifications.value = false
+    throw error
+  }
+  return true
+}
+
+async function saveToken(deviceToken: string) {
+  token = deviceToken
+  try {
+    const user = await ensureAnonAuth()
+    if (!user) return
+    // Preserve the existing announcement token registry.
+    await setDoc(doc(db, 'pushTokens', token), {
+      token, uid: user.uid, platform: Capacitor.getPlatform(), updatedAt: serverTimestamp(),
+    }, { merge: true })
+  } catch (error) {
+    console.warn('Announcement registration failed', error)
+  }
+  await registerCompetitionDevice(deviceToken).catch(error => console.warn('Competition registration failed', error))
+}
+
 export async function initPushNotifications() {
-  // Push notifications only work in native Android/iOS app
-  if (!Capacitor.isNativePlatform()) {
-    console.log('[PUSH] Not running on native platform')
-    return
-  }
-
-  if (initialized) return
+  if (!Capacitor.isNativePlatform() || initialized) return
   initialized = true
-
-  // =========================
-  // TOKEN RECEIVED
-  // =========================
-  await PushNotifications.addListener(
-    'registration',
-    async token => {
-      console.log('[PUSH] Registration token:', token.value)
-  
-      await savePushToken(token.value)
+  await FirebaseMessaging.addListener('tokenReceived', ({ token }) => void saveToken(token))
+  await FirebaseMessaging.addListener('notificationReceived', ({ notification }) => {
+    const data = notification.data as Record<string, string> | undefined
+    if (data?.type === 'bible-competition') {
+      window.dispatchEvent(new CustomEvent('mk:competition-notification', { detail: {
+        title: notification.title, body: notification.body, route: data.route,
+      } }))
+      return
     }
-  )
-
-  // =========================
-  // REGISTRATION ERROR
-  // =========================
-  await PushNotifications.addListener(
-    'pushNotificationReceived',
-    notification => {
-      console.log('[PUSH] Notification received:', notification)
-  
-      window.dispatchEvent(
-        new CustomEvent('push-announcement', {
-          detail: {
-            title: notification.title || 'معًا كل يوم',
-            message: notification.body || '',
-            data: notification.data || {}
-          }
-        })
-      )
+    window.dispatchEvent(new CustomEvent('push-announcement', {
+      detail: { title: notification.title || 'معًا كل يوم', message: notification.body || '', data: notification.data || {} },
+    }))
+  })
+  await FirebaseMessaging.addListener('notificationActionPerformed', ({ notification }) => {
+    const data = notification.data as Record<string, string> | undefined
+    if (data?.type === 'bible-competition' && data.route?.startsWith('/tabs/bible-groups?')) {
+      window.dispatchEvent(new CustomEvent('mk:open-competition', { detail: data.route }))
     }
-  )
+  })
 
-  // =========================
-  // NOTIFICATION RECEIVED
-  // while app is open
-  // =========================
-  await PushNotifications.addListener(
-    'pushNotificationReceived',
-    notification => {
-      console.log(
-        '[PUSH] Notification received:',
-        notification
-      )
-    }
-  )
-
-  // =========================
-  // USER TAPPED NOTIFICATION
-  // =========================
-  await PushNotifications.addListener(
-    'pushNotificationActionPerformed',
-    action => {
-      console.log(
-        '[PUSH] Notification tapped:',
-        action.notification
-      )
-
-      // Later we'll use:
-      // action.notification.data
-      //
-      // to open the announcements page.
-    }
-  )
-
-  // =========================
-  // PERMISSION
-  // =========================
-
-  let permission =
-    await PushNotifications.checkPermissions()
-
-  if (permission.receive === 'prompt') {
-    permission =
-      await PushNotifications.requestPermissions()
+  let permission = await FirebaseMessaging.checkPermissions()
+  if (permission.receive === 'prompt' || permission.receive === 'prompt-with-rationale') {
+    permission = await FirebaseMessaging.requestPermissions()
   }
-
-  if (permission.receive !== 'granted') {
-    console.warn(
-      '[PUSH] Notification permission not granted'
-    )
-    return
+  if (permission.receive === 'granted') {
+    await saveToken((await FirebaseMessaging.getToken()).token)
+    window.addEventListener('mk:lang-changed', () => void registerCompetitionDevice(token).catch(console.warn))
   }
-
-  // =========================
-  // REGISTER WITH FCM/APNS
-  // =========================
-
-  await PushNotifications.register()
-
-  console.log('[PUSH] Registration requested')
 }

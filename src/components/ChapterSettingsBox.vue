@@ -1,14 +1,14 @@
 <!-- src/components/ChapterSettingsBox.vue -->
 <template>
-    <div class="mkSettingsBox" dir="rtl" lang="ar">
+    <div class="mkSettingsBox"  :dir="language === 'en' ? 'ltr' : 'rtl'" :lang="language ?? 'ar'">
       <div class="mkSettingsHead">
-        <button class="mkSettingsReset" type="button" @click="resetAll">إعادة ضبط</button>
+        <button class="mkSettingsReset" type="button" @click="resetAll">{{ language === 'en' ? 'Reset' : 'إعادة ضبط' }}</button>
       </div>
   
       <!-- ===== Font size (slider) ===== -->
       <div class="mkSettingCard">
         <div class="mkRowTop">
-          <div class="mkLbl">حجم الخط</div>
+          <div class="mkLbl">{{ language === 'en' ? 'Font size' : 'حجم الخط' }}</div>
           <div class="mkValue">{{ scaleLabel }}</div>
         </div>
   
@@ -31,7 +31,7 @@
       <!-- ===== Verse font ===== -->
       <div class="mkSettingCard">
         <div class="mkRowTop">
-          <div class="mkLbl">خط الآيات</div>
+          <div class="mkLbl">{{ language === 'en' ? 'Verse font' : 'خط الآيات' }}</div>
           <!-- ✅ ALWAYS visible selected label -->
           <div class="mkValue">{{ selectedFontLabel }}</div>
         </div>
@@ -41,7 +41,7 @@
           :value="state.verseFont"
           @ionChange="onFont"
           class="mkSelect"
-          placeholder="اختر خط"
+          :placeholder="language === 'en' ? 'Choose a font' : 'اختر خط'"
         >
           <ion-select-option
             v-for="f in resolvedFonts"
@@ -65,6 +65,7 @@
   }
   
   const props = defineProps<{
+    language?: 'ar' | 'en'
     modelValue: ChapterSettingsStateV2
     storageKey?: string
     fonts?: { label: string; value: string }[]
@@ -145,8 +146,13 @@
     } catch {}
   }
   
-  function onScaleInput() { push() }
-  function onScaleCommit() { push() }
+  function onScaleInput(event: CustomEvent) {
+    const value = event.detail?.value
+    if (typeof value !== "number") return
+    state.fontScale = value
+    push()
+  }
+  const onScaleCommit = onScaleInput
   
   function onFont(e: CustomEvent) {
     const raw = String((e as any)?.detail?.value || "")

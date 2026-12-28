@@ -1,0 +1,13 @@
+{
+  "bookKey": "Mark",
+  "bookName": "Mark",
+  "chapter": 1,
+  "chapterTitle": "Sample English chapter title",
+  "sections": [
+    { "title": "Sample English section heading", "fromVerse": 1, "toVerse": 2 }
+  ],
+  "verses": [
+    { "n": 1, "t": "Sample English verse 1 for testing." },
+    { "n": 2, "t": "Sample English verse 2 for testing." }
+  ]
+}

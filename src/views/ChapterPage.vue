@@ -1,6 +1,6 @@
 <!-- src/views/ChapterPage.vue (FULL FIXED FILE) -->
 <template>
-  <ion-page dir="rtl" class="chapter" :style="chapterVars">
+  <ion-page :dir="arabic ? 'rtl' : 'ltr'" class="chapter" :lang="language" :style="chapterVars">
     <ion-header :translucent="true">
       <ion-toolbar>
         <ion-buttons slot="start">
@@ -34,19 +34,20 @@
           </div>
         </div>
 
-        <div class="videoNote">💡 اضغط على الآية لعرض التفسير</div>
+        <div v-if="data" class="videoNote">{{ tr('💡 اضغط على الآية لعرض التفسير', '💡 Tap a verse to read its commentary') }}</div>
 
-        <div class="chapterTitle">{{ chapterTitle }}</div>
+        <div ref="chapterTitleRef" class="chapterTitle">{{ chapterTitle }}</div>
+        <p v-if="!arabic && englishUnavailable" class="tafsirHint">This English chapter is not available yet.</p>
 
         <!-- Saved open (old functionality stays) -->
         <button class="savedOpenBtn" type="button" @click="openSavedSheet">
-          🕊 صوت الله
+          {{ tr('🕊 صوت الله', '🕊 Saved verses and notes') }}
           <span class="savedCount">{{ savedAll.length }}</span>
         </button>
 
         <button class="topCtaBtn" type="button" @click="openTopModal">
-          🔥 الآيات الأكثر حفظًا في هذا الأصحاح
-          <span class="topCtaHint">اضغط للعرض</span>
+          {{ tr('🔥 الآيات الأكثر حفظًا في هذا الأصحاح', '🔥 Most bookmarked in this chapter') }}
+          <span class="topCtaHint">{{ tr('اضغط للعرض', 'View') }}</span>
         </button>
 
         <!-- ✅ SETTINGS (keep) -->
@@ -57,7 +58,7 @@
     type="button"
     @click="settingsOpen = !settingsOpen"
   >
-    <span>⚙️ إعدادات الصفحة</span>
+    <span>{{ tr('⚙️ إعدادات الصفحة', '⚙️ Reading settings') }}</span>
     <IonIcon
   class="settingsChevron"
   :class="{ open: settingsOpen }"
@@ -65,11 +66,12 @@
 />  </button>
 
   <div v-if="settingsOpen" class="chapterSettingsBody">
-    <ChapterSettingsBox v-model="chapterSettings" :fonts="verseFonts" />
+    <ChapterSettingsBox v-model="chapterSettings" :fonts="verseFonts" :language="language" />
   </div>
 </div>
         <!-- ✅ AUDIO (keep) -->
-        <ChapterAudioCta :book-slug="bookSlug" :chapter="chapterNum" :book-label="data?.bookName || bookKey" />
+        <ChapterAudioCta :book-slug="bookSlug" :chapter="chapterNum" :book-label="headerBook"
+          :language="language" :source="data?.audioUrl" />
         <div class="chapterNavSticky">
   <button
     class="chapterNavBtn prev"
@@ -77,7 +79,7 @@
     :disabled="!prevChapter"
     @click="goToChapter(prevChapter)"
   >
-    <IonIcon :icon="arrowForwardOutline" />
+    <IonIcon :icon="arabic ? arrowForwardOutline : arrowBackOutline" />
 
   </button>
 
@@ -91,7 +93,7 @@
     :disabled="!nextChapter"
     @click="goToChapter(nextChapter)"
   >
-    <IonIcon :icon="arrowBackOutline" />
+    <IonIcon :icon="arabic ? arrowBackOutline : arrowForwardOutline" />
 
   </button>
 </div>
@@ -120,13 +122,15 @@
                 <div class="txt">{{ v.t }}</div>
 
                 <div class="chev">
-                  <IonIcon :icon="chevronForwardOutline" :class="{ open: isOpen(v.n) }" />
+                  <IonIcon :icon="arabic ? chevronForwardOutline : chevronBackOutline" :class="{ open: isOpen(v.n) }" />
                 </div>
               </button>
 
               <!-- Firebase bookmark button -->
               <div class="bmWrap">
                 <button
+                  :aria-label="tr('علامة مرجعية', 'Bookmark verse')"
+                  :aria-pressed="isVerseBookmarked(v.n)"
                   class="saveBtn"
                   :class="{ isSaved: isVerseBookmarked(v.n) }"
                   type="button"
@@ -175,17 +179,17 @@
                   type="button"
                   @click.stop="openVerseRefsModal(v.n)"
                 >
-                  🔗 {{ r.labelAr }}
+                  🔗 {{ arabic ? r.labelAr : refLabel(r) }}
                 </button>
               </div>
 
-              <div v-if="tafsirLoading" class="tafsirHint">جاري تحميل التفسير…</div>
+              <div v-if="tafsirLoading" class="tafsirHint">{{ tr('جاري تحميل التفسير…', 'Loading commentary…') }}</div>
 
               <div v-else>
                 <div v-if="getTafsirForVerse(v.n)" class="tafsirText">
                   {{ getTafsirForVerse(v.n) }}
                 </div>
-                <div v-else class="tafsirHint">لا يوجد تفسير لهذه الآية حاليًا.</div>
+                <div v-else class="tafsirHint">{{ tr('لا يوجد تفسير لهذه الآية حاليًا.', 'No commentary for this verse.') }}</div>
               </div>
             </div>
           </div>
@@ -197,8 +201,8 @@
     :disabled="!prevChapter"
     @click="goToChapter(prevChapter)"
   >
-  <IonIcon :icon="arrowForwardOutline" />
-    <span>الأصحاح السابق</span>
+  <IonIcon :icon="arabic ? arrowForwardOutline : arrowBackOutline" />
+    <span>{{ tr('الأصحاح السابق', 'Previous chapter') }}</span>
   </button>
 
   <button
@@ -207,19 +211,19 @@
     :disabled="!nextChapter"
     @click="goToChapter(nextChapter)"
   >
-    <span>الأصحاح التالي</span>
-    <IonIcon :icon="arrowBackOutline" />
+    <span>{{ tr('الأصحاح التالي', 'Next chapter') }}</span>
+    <IonIcon :icon="arabic ? arrowBackOutline : arrowForwardOutline" />
   </button>
 </div>
         <div class="space"></div>
 
-        <BibleQuizSection :book="bookKey" :chapter="chapterNum" :mcq-count="2" :seconds="90" />
+        <BibleQuizSection :language="language" :book="bookKey" :chapter="chapterNum" :mcq-count="2" :seconds="90" />
       </div>
     </ion-content>
 
     <!-- ✅ Saved Sheet (old functionality stays) -->
     <ion-modal
-      dir="rtl"
+      :dir="arabic ? 'rtl' : 'ltr'"
       :is-open="showSaved"
       @didDismiss="showSaved = false"
       :backdrop-dismiss="false"
@@ -227,7 +231,7 @@
     >
       <ion-toast
         :is-open="showSavedToast"
-        message="✓ تم الحفظ"
+        :message="tr('✓ تم الحفظ', '✓ Saved')"
         duration="1000"
         position="bottom"
         css-class="savedToast"
@@ -238,7 +242,7 @@
         <ion-toolbar>
           <ion-title> 🕊 صوت الله ⛪</ion-title>
           <ion-buttons slot="end">
-            <ion-button fill="clear" @click="showSaved = false">إغلاق</ion-button>
+            <ion-button fill="clear" @click="showSaved = false">{{ tr('إغلاق', 'Close') }}</ion-button>
           </ion-buttons>
         </ion-toolbar>
 
@@ -248,7 +252,7 @@
             type="search"
             v-model="savedQuery"
             inputmode="search"
-            placeholder="🔎 ابحث في الآيات أو اسم السفر…"
+            :placeholder="tr('🔎 ابحث في الآيات أو اسم السفر…', 'Search verses, books or notes…')"
             @click.stop
             @mousedown.stop
             @touchstart.stop
@@ -260,7 +264,7 @@
       </ion-header>
 
       <ion-content class="savedBody" :scroll-y="true" :scroll-events="true">
-        <div v-if="!filteredSaved.length" class="savedEmpty">لا توجد آيات محفوظة.</div>
+        <div v-if="!filteredSaved.length" class="savedEmpty">{{ tr('لا توجد آيات محفوظة.', 'No saved verses or notes.') }}</div>
 
         <div v-else class="savedList">
           <div v-for="item in filteredSaved" :key="`${item.bookKey}-${item.chapter}-${item.verse}`" class="savedCard">
@@ -272,7 +276,9 @@
                 </div>
               </button>
 
-              <button class="savedRemove" type="button" @click="removeSaved(item)" aria-label="Remove saved verse">✕</button>
+              <button v-if="item.bookmarked !== false" class="savedRemove" type="button" @click="removeSaved(item)"
+                :aria-label="tr('إزالة العلامة', 'Remove bookmark')">✕</button>
+              <span v-else class="savedLoc">{{ tr('ملاحظة', 'Note') }}</span>
             </div>
 
             <div class="savedText">{{ item.text }}</div>
@@ -281,37 +287,37 @@
               class="savedNote"
               :value="item.note || ''"
               @input="onNoteInput(item, $event)"
-              placeholder="✍️ اكتب ملاحظتك أو تأملك على هذه الآية…"
+              :placeholder="tr('✍️ اكتب ملاحظتك أو تأملك على هذه الآية…', 'Write your note on this verse…')"
               @click.stop
               @mousedown.stop
               @touchstart.stop
             />
 
-            <button class="saveNoteBtn" type="button" @click.stop="saveNoteManual(item)">💾 حفظ</button>
+            <button class="saveNoteBtn" type="button" @click.stop="saveNoteManual(item)">{{ tr('💾 حفظ', '💾 Save note') }}</button>
           </div>
         </div>
       </ion-content>
     </ion-modal>
 
     <!-- ✅ Top modal -->
-    <ion-modal dir="rtl" :is-open="showTopModal" @didDismiss="closeTopModal" class="topModal">
+    <ion-modal :dir="arabic ? 'rtl' : 'ltr'" :is-open="showTopModal" @didDismiss="closeTopModal" class="topModal">
       <ion-header>
         <ion-toolbar>
-          <ion-title>🔥 الآيات الأكثر حفظًا</ion-title>
+          <ion-title>{{ tr('🔥 الآيات الأكثر حفظًا', '🔥 Most bookmarked verses') }}</ion-title>
           <ion-buttons slot="end">
-            <ion-button fill="clear" @click="showTopModal = false">إغلاق</ion-button>
+            <ion-button fill="clear" @click="showTopModal = false">{{ tr('إغلاق', 'Close') }}</ion-button>
           </ion-buttons>
         </ion-toolbar>
       </ion-header>
 
       <ion-content class="ion-padding">
-        <div v-if="!topBookmarkedWithText.length" class="topEmpty">لا توجد بيانات حاليًا.</div>
+        <div v-if="!topBookmarkedWithText.length" class="topEmpty">{{ tr('لا توجد بيانات حاليًا.', 'No bookmarks to show.') }}</div>
 
         <div v-else class="topModalList">
           <div v-for="x in topBookmarkedWithText" :key="x.verse" class="topModalCard">
             <div class="topModalHead">
               <div class="topModalMeta">
-                <span class="topModalVerse">آية {{ x.verse }}</span>
+                <span class="topModalVerse">{{ tr('آية', 'Verse') }} {{ x.verse }}</span>
                 <button class="topModalCount" type="button" @click.stop="openBmTooltip($event, x.verse)">⭐ {{ x.count }}</button>
               </div>
 
@@ -346,20 +352,20 @@
     </ion-popover>
 
     <!-- ✅ Refs modal -->
-    <ion-modal dir="rtl" :is-open="showRefsModal" @didDismiss="showRefsModal = false" class="refModal">
+    <ion-modal :dir="arabic ? 'rtl' : 'ltr'" :is-open="showRefsModal" @didDismiss="showRefsModal = false" class="refModal">
       <ion-header>
         <ion-toolbar>
-          <ion-title>الشواهد</ion-title>
+          <ion-title>{{ tr('الشواهد', 'Cross-references') }}</ion-title>
           <ion-buttons slot="end">
-            <ion-button fill="clear" @click="showRefsModal = false">إغلاق</ion-button>
+            <ion-button fill="clear" @click="showRefsModal = false">{{ tr('إغلاق', 'Close') }}</ion-button>
           </ion-buttons>
         </ion-toolbar>
       </ion-header>
 
       <ion-content class="ion-padding">
-        <div v-if="refsModalLoading" class="tafsirHint">جاري التحميل…</div>
+        <div v-if="refsModalLoading" class="tafsirHint">{{ tr('جاري التحميل…', 'Loading…') }}</div>
 
-        <div v-else-if="!refsModalItems.length" class="tafsirHint">لا توجد شواهد لهذه الآية.</div>
+        <div v-else-if="!refsModalItems.length" class="tafsirHint">{{ tr('لا توجد شواهد لهذه الآية.', 'No references for this verse.') }}</div>
 
         <div v-else class="refsPopupList">
           <button
@@ -369,7 +375,7 @@
             type="button"
             @click="goToRef(it)"
           >
-            <div class="refsPopupLabel">ᯓ➤ {{ it.labelAr }}</div>
+            <div class="refsPopupLabel">ᯓ➤ {{ arabic ? it.labelAr : refLabel(it) }}</div>
             <div class="refsPopupText">{{ it.previewText }}</div>
           </button>
         </div>
@@ -396,10 +402,9 @@ import {
 import { BOOKS } from '@/data/bibleBooks'
 import { computed, onMounted, ref, nextTick, watch } from "vue"
 import { useRoute, useRouter } from "vue-router"
-import Papa from "papaparse"
 import {   arrowForwardOutline,
   arrowBackOutline,
-  homeOutline,chevronForwardOutline, chevronDownOutline, bookmarkOutline, bookmark } from "ionicons/icons"
+  homeOutline,chevronForwardOutline, chevronBackOutline, chevronDownOutline, bookmarkOutline, bookmark } from "ionicons/icons"
 import { Capacitor } from "@capacitor/core"
 import { Browser } from "@capacitor/browser"
 import { onIonViewWillLeave, onIonViewDidEnter } from "@ionic/vue"
@@ -408,10 +413,12 @@ import {
   updateBibleChapter
 } from '@/services/bibleOffline'
 import { loadRefsIndex, getRefsFor, type RefLink } from "@/services/verseRefs"
-import { readChapterCache, writeChapterCache, readTafsirCache, writeTafsirCache } from "@/utils/chapterCache"
-import { listSavedVerses, toggleVerseSaved, type SavedVerse, upsertVerseNote } from "@/services/verseSaves"
-import { listenChapterBookmarkCounts, listenTopBookmarkedVerses, toggleVerseBookmark, peopleText } from "@/services/verseBookmarks"
+import { listSavedVerses, setVerseSaved, type SavedVerse, upsertVerseNote } from "@/services/verseSaves"
+import { listenChapterBookmarkCounts, listenTopBookmarkedVerses, setVerseBookmark, peopleText } from "@/services/verseBookmarks"
 
+import { englishBookName } from '@/services/englishBible'
+import { getChapterTafsir, type TafsirRow } from '@/services/bibleTafsir'
+import { REFS } from '@/config/bibleSources'
 import BibleQuizSection from "@/components/BibleQuizSection.vue"
 import ChapterSettingsBox, { type ChapterSettingsStateV2 } from "@/components/ChapterSettingsBox.vue"
 import ChapterAudioCta from "@/components/ChapterAudioCta.vue"
@@ -426,10 +433,22 @@ const verseFonts = [
   { label: "Noto Kufi Arabic", value: `"Noto Kufi Arabic", system-ui, sans-serif` }
 ]
 
-const chapterSettings = ref<ChapterSettingsStateV2>({
-  fontScale: 1,
-  verseFont: verseFonts[0].value
-})
+function readChapterSettings(): ChapterSettingsStateV2 {
+  const defaults = { fontScale: 1, verseFont: verseFonts[0].value }
+  try {
+    const saved = JSON.parse(localStorage.getItem("mk_chapter_settings_v2") ?? "{}")
+    const fontScale = Number(saved?.fontScale)
+    return {
+      fontScale: Number.isFinite(fontScale) ? Math.min(1.75, Math.max(0.85, fontScale)) : defaults.fontScale,
+      verseFont: typeof saved?.verseFont === "string" && saved.verseFont.trim()
+        ? saved.verseFont : defaults.verseFont,
+    }
+  } catch {
+    return defaults
+  }
+}
+
+const chapterSettings = ref(readChapterSettings())
 
 const chapterVars = computed(() => ({
   "--mk-font-scale": String(chapterSettings.value.fontScale || 1),
@@ -441,6 +460,12 @@ const chapterVars = computed(() => ({
 ========================= */
 const route = useRoute()
 const router = useRouter()
+const language = computed<'ar' | 'en'>(() =>
+  (route.query.lang ?? localStorage.getItem('mk_lang')) === 'en' ? 'en' : 'ar'
+)
+const arabic = computed(() => language.value === 'ar')
+const tr = (ar: string, en: string) => arabic.value ? ar : en
+
 
 const isIOSNative = computed(() => Capacitor.isNativePlatform() && Capacitor.getPlatform() === "ios")
 
@@ -458,26 +483,16 @@ type ChapterJSON = {
   bookName: string
   chapter: number
   chapterTitle: string
+  audioUrl?: string
   intro?: { title: string; youtubeId: string }
   sections: { title: string; fromVerse: number; toVerse: number }[]
   verses: { n: number; t: string }[]
 }
 
-type TafsirRow = {
-  bookKey: string
-  chapter: number
-  fromVerse: number
-  toVerse: number
-  tafsir: string
-
-  // ✅ new optional columns
-  verse_num?: number
-  vid?: string
-  type?: "youtube" | "r2" | string
-  image?: string
-}
-
 const data = ref<ChapterJSON | null>(null)
+const englishUnavailable = ref(false)
+const headerBook = computed(() => data.value?.bookName
+  || (arabic.value ? bookKey.value : englishBookName(currentBookDef.value?.key ?? bookKey.value)))
 
 const introAvailable = computed(() => {
   const i = data.value?.intro
@@ -492,7 +507,7 @@ const verses = computed(() => data.value?.verses || [])
 const chapterTitle = computed(() => data.value?.chapterTitle || "")
 
 const headerTitle = computed(() => {
-  const name = data.value?.bookName || bookKey.value
+  const name = headerBook.value
   const ch = data.value?.chapter || chapterNum.value
   return `${name} ${ch}`
 })
@@ -504,13 +519,6 @@ const CONTENT_BASE = Capacitor.isNativePlatform()
   ? "https://nancyhenry89.github.io/ma3ankolyoum/content"
   : `${import.meta.env.BASE_URL}content`.replace(/\/$/, "")
 
-async function fetchChapterJson(routeBookKey: string, ch: number) {
-  const slug = String(routeBookKey || "").toLowerCase()
-  const url = `${CONTENT_BASE}/bible/${slug}/${ch}.json`
-  const res = await fetch(url, { cache: "no-store" })
-  if (!res.ok) throw new Error("Chapter not found")
-  return await res.json()
-}
 async function scrollToChapterTitle() {
   await nextTick()
   await new Promise(resolve => setTimeout(resolve, 350))
@@ -543,7 +551,7 @@ async function goToChapter(ch: number | null) {
 
   await router.push({
     path: `/tabs/chapter/${currentBookDef.value?.slug || bookSlug.value}/${ch}`,
-    query: { d: String(route.query.d || '') || undefined }
+    query: { d: String(route.query.d || '') || undefined, lang: language.value }
   })
 }
 const currentBookDef = computed(() => {
@@ -629,8 +637,10 @@ onIonViewWillLeave(() => {
 /* =========================
    REFS (kept + fixed route)
 ========================= */
-const REFS_CSV_URL =
-  "https://docs.google.com/spreadsheets/d/e/2PACX-1vQjzkvPhVlUkLK8r6Wgw__Xsz_axf1a5KNfLEYKylE5nAg5Totczxl_2Z-rTRKpjsLCiu2n2C15G2--/pub?gid=0&single=true&output=csv"
+function refLabel(link: RefLink) {
+  const book = BOOKS.find(item => item.slug === link.toBookRoute.toLowerCase())
+  return `${englishBookName(book?.key ?? link.toBookRoute)} ${link.toChapter}:${link.toVerse}`
+}
 
 type RefPreviewItem = RefLink & { previewText: string }
 
@@ -643,81 +653,33 @@ function getRefs(n: number): RefLink[] {
   return getRefsFor(bookKey.value, chapterNum.value, n)
 }
 
-const chapterJsonCache = new Map<string, any>()
-function chapterCacheKey(routeBookKey: string, ch: number) {
-  return `${String(routeBookKey).toLowerCase()}|${ch}`
-}
-async function getChapterJsonCached(routeBookKey: string, ch: number) {
-  const k = chapterCacheKey(routeBookKey, ch)
-  if (chapterJsonCache.has(k)) return chapterJsonCache.get(k)
-  const json = await fetchChapterJson(routeBookKey, ch)
-  chapterJsonCache.set(k, json)
-  return json
-}
-
 function verseTextByNum(n: number) {
   const vv = verses.value.find(x => Number(x.n) === n)
   return vv?.t || ""
 }
+let tafsirRequest = 0
 async function loadTafsirOnce() {
-  const b = String(bookKey.value).trim()
-  const ch = Number(chapterNum.value)
-
-  const cached = readTafsirCache(b, ch)
-  if (cached && cached.length) {
-    tafsirRows.value = cached
-    return
-  }
-
+  const request = ++tafsirRequest
+  const book = bookKey.value
+  const chapter = chapterNum.value
+  const locale = language.value
   tafsirLoading.value = true
   try {
-    const res = await fetch(TAFSIR_CSV_URL, { cache: "no-store" })
-    const csv = await res.text()
-
-    const parsed = Papa.parse(csv, {
-  header: true,
-  skipEmptyLines: true,
-  transformHeader: h =>
-    String(h || "")
-      .replace(/^\uFEFF/, "")     // BOM
-      .trim()
-      .toLowerCase()
-      .replace(/\s+/g, "_")       // spaces -> _
-})
-    console.log("TAFSIR HEADERS:", Object.keys((parsed.data as any[])[0] || {}))
-console.log("TAFSIR FIRST ROW:", (parsed.data as any[])[0])
-
-const all = (parsed.data as any[])
-  .filter(r => r.bookkey && r.chapter && r.fromverse && r.toverse)
-  .map(r => ({
-    bookKey: String(r.bookkey).trim(),
-    chapter: Number(r.chapter),
-    fromVerse: Number(r.fromverse),
-    toVerse: Number(r.toverse),
-    tafsir: String(r.tafsir || "").trim(),
-
-    verse_num: r.verse_num != null && String(r.verse_num).trim() !== "" ? Number(r.verse_num) : undefined,
-    vid: String(r.vid || "").trim() || undefined,
-    type: String(r.type || "").trim().toLowerCase() || undefined,
-    image: String(r.image || "").trim() || undefined
-  }))
-    const filtered = all.filter(
-      r => String(r.bookKey).trim().toLowerCase() === b.toLowerCase() && Number(r.chapter) === ch
-    )
-
-    tafsirRows.value = filtered
-    writeTafsirCache(b, ch, filtered)
-  } catch (e) {
-    console.error("Tafsir load failed", e)
+    const rows = await getChapterTafsir(book, chapter, locale)
+    if (request === tafsirRequest && locale === language.value && chapter === chapterNum.value && book === bookKey.value) {
+      tafsirRows.value = rows
+    }
+  } catch (error) {
+    console.error('Commentary load failed', error)
   } finally {
-    tafsirLoading.value = false
+    if (request === tafsirRequest) tafsirLoading.value = false
   }
 }
 async function getVerseText(routeBookKey: string, ch: number, v: number) {
   if (String(routeBookKey).toLowerCase() === String(bookKey.value).toLowerCase() && Number(ch) === Number(chapterNum.value)) {
     return verseTextByNum(v)
   }
-  const chJson = await getChapterJsonCached(routeBookKey, ch)
+  const chJson = await getBibleChapter(routeBookKey, ch, language.value).catch(() => null)
   const vv = (chJson?.verses || []).find((x: any) => Number(x.n) === Number(v))
   return String(vv?.t || "").trim()
 }
@@ -726,7 +688,7 @@ async function openVerseRefsModal(verseNum: number) {
   refsModalVerse.value = verseNum
   showRefsModal.value = true
 
-  await loadRefsIndex(REFS_CSV_URL)
+  await loadRefsIndex(REFS)
   const links = getRefsFor(bookKey.value, chapterNum.value, verseNum)
 
   if (!links.length) {
@@ -747,7 +709,7 @@ async function openVerseRefsModal(verseNum: number) {
     refsModalItems.value = items
   } catch (e) {
     console.error(e)
-    refsModalItems.value = links.map(r => ({ ...r, previewText: "تعذر تحميل النص." }))
+    refsModalItems.value = links.map(r => ({ ...r, previewText: tr("تعذر تحميل النص.", "Unable to load the verse.") }))
   } finally {
     refsModalLoading.value = false
   }
@@ -760,7 +722,7 @@ async function goToRef(item: RefPreviewItem) {
   // ✅ IMPORTANT: keep tabs route
   await router.push({
     path: `/tabs/chapter/${item.toBookRoute}/${item.toChapter}`,
-    query: { v: String(item.toVerse), d: String(route.query.d || "") || undefined }
+    query: { v: String(item.toVerse), d: String(route.query.d || "") || undefined, lang: language.value }
   })
 }
 
@@ -813,33 +775,31 @@ function saveNoteManual(item: SavedVerse) {
   )
   const note = idx >= 0 ? savedAll.value[idx].note || "" : item.note || ""
 
-  upsertVerseNote({
-    bookKey: item.bookKey,
-    bookName: item.bookName,
-    chapter: item.chapter,
-    verse: item.verse,
-    text: item.text,
-    note
-  })
+  upsertVerseNote({ ...item, note })
+  refreshSavedList()
   showSavedToast.value = true
 }
 
-function removeSaved(item: SavedVerse) {
-  toggleVerseSaved({
-    bookKey: item.bookKey,
-    bookName: item.bookName,
-    chapter: item.chapter,
-    verse: item.verse,
-    text: item.text
-  })
+async function removeSaved(item: SavedVerse) {
+  if (item.bookmarked === false) return
+  setVerseSaved(item, false)
+  if (item.bookKey.toLowerCase() === bookSlug.value && item.chapter === chapterNum.value) {
+    bmMe.value = { ...bmMe.value, [item.verse]: false }
+  }
   refreshSavedList()
+  try {
+    await setVerseBookmark(item, false)
+  } catch (error) {
+    // The local bookmark can still be removed while offline. Keep the note visible.
+    console.error(error)
+  }
 }
 
 async function openSavedVerse(item: SavedVerse) {
   showSaved.value = false
   await router.push({
     path: `/tabs/chapter/${String(item.bookKey).toLowerCase()}/${item.chapter}`,
-    query: { v: String(item.verse), d: String(route.query.d || "") || undefined }
+    query: { v: String(item.verse), d: String(route.query.d || "") || undefined, lang: item.language ?? language.value }
   })
 }
 
@@ -883,9 +843,6 @@ function closeTopModal() {
 /* =========================
    TAFSIR (kept)
 ========================= */
-const TAFSIR_CSV_URL =
-  "https://docs.google.com/spreadsheets/d/e/2PACX-1vQUoB2kNCIAvyniIzgd0mm8gmkTJRMTOu_KqELNFCuOexpimx4C12-J4zyenmRmjmXm50T1O1t-fGw2/pub?gid=0&single=true&output=csv"
-
 const tafsirRows = ref<TafsirRow[]>([])
 const tafsirLoading = ref(false)
 const openVerse = ref<number | null>(null)
@@ -912,7 +869,7 @@ function getTafsirForVerse(n: number): string | null {
       String(r.bookKey || "").trim().toLowerCase() === b &&
       Number(r.chapter) === ch &&
       n >= Number(r.fromVerse) &&
-      n <= Number(r.toVerse)
+      n <= Number(r.toVerse) && !!r.tafsir
     )
   })
 
@@ -968,54 +925,28 @@ async function openIntroVideo() {
 /* =========================
    CHAPTER LOAD (kept)
 ========================= */
-async function refreshChapterFromNetwork(bk: string, ch: number) {
-  const slug = String(bk || "").toLowerCase()
-  const url = `${CONTENT_BASE}/bible/${slug}/${ch}.json`
-  const res = await fetch(url, { cache: "no-store" })
-  if (!res.ok) return
-  const json = await res.json()
-  data.value = json
-  writeChapterCache(bk, ch, json)
-}
+let chapterRequest = 0
 
 async function loadChapter() {
-  const b = bookKey.value
-  const ch = chapterNum.value
+  const request = ++chapterRequest
+  const book = bookSlug.value
+  const chapter = chapterNum.value
+  const locale = language.value
+  data.value = null
+  englishUnavailable.value = false
+  try {
+    const content = await getBibleChapter(book, chapter, locale)
+    if (request !== chapterRequest) return
+    data.value = content
 
-  // 1. CACHE FIRST
-  // Existing users see the chapter immediately,
-  // even completely offline.
-  data.value = await getBibleChapter(b, ch)
-
-  // 2. BACKGROUND UPDATE
-  // Do NOT await this.
-  updateBibleChapter(b, ch)
-    .then(updated => {
-      if (!updated) return
-
-      // User may have navigated to another chapter
-      // while update was downloading.
-      if (
-        String(bookKey.value).toLowerCase() !==
-          String(b).toLowerCase() ||
-        Number(chapterNum.value) !== Number(ch)
-      ) {
-        return
-      }
-
-      data.value = updated
-
-      console.log(
-        `Bible chapter updated: ${b} ${ch}`
-      )
+    void updateBibleChapter(book, chapter, locale).then(updated => {
+      if (updated && request === chapterRequest) data.value = updated
     })
-    .catch(err => {
-      // Never destroy an already displayed chapter
-      console.warn(
-        'Background chapter update failed',
-        err
-      )
-    })
+  } catch (error) {
+    if (request !== chapterRequest) return
+    if (locale === 'en') englishUnavailable.value = true
+    else console.error('Chapter load failed:', error)
+  }
 }
 
 /* =========================
@@ -1051,7 +982,7 @@ watch(
   { immediate: true }
 )
 watch(
-  () => [route.params.bookKey, route.params.chapter],
+  () => [route.params.bookKey, route.params.chapter, language.value],
   async () => {
     const shouldScroll =
       shouldScrollToChapterTitle.value
@@ -1059,6 +990,7 @@ watch(
     try {
       tafsirRows.value = []
       openVerse.value = null
+      bmBusy.value = {}
       bmCounts.value = {}
       bmMe.value = {}
 
@@ -1066,6 +998,7 @@ watch(
 
       await loadTafsirOnce()
 
+      refreshSavedList()
       attachBmListeners()
 
       await nextTick()
@@ -1105,7 +1038,9 @@ const bmPopoverText = ref("")
 const bmPopoverEvent = ref<any>(null)
 
 function isVerseBookmarked(n: number) {
-  return !!bmMe.value[n]
+  const item = savedAll.value.find(verse => verse.bookKey.toLowerCase() === bookSlug.value
+    && verse.chapter === chapterNum.value && verse.verse === n)
+  return item ? item.bookmarked !== false : !!bmMe.value[n]
 }
 function savedIconFirebase(n: number) {
   return isVerseBookmarked(n) ? bookmark : bookmarkOutline
@@ -1113,7 +1048,7 @@ function savedIconFirebase(n: number) {
 
 function openBmTooltip(ev: any, verseNum: number) {
   const c = Number(bmCounts.value[verseNum] || 0)
-  bmPopoverText.value = peopleText(c)
+  bmPopoverText.value = arabic.value ? peopleText(c) : `⭐ ${c} ${c === 1 ? "person" : "people"} bookmarked this verse`
   bmPopoverEvent.value = ev
   bmPopoverOpen.value = true
 }
@@ -1123,48 +1058,27 @@ async function toggleFirebaseBookmark(n: number, text: string) {
   if (bmBusy.value[n]) return
   bmBusy.value = { ...bmBusy.value, [n]: true }
 
-  const was = !!bmMe.value[n]
-  const prevCount = Number(bmCounts.value[n] || 0)
-
-  bmMe.value = { ...bmMe.value, [n]: !was }
-  bmCounts.value = { ...bmCounts.value, [n]: Math.max(0, prevCount + (was ? -1 : 1)) }
-
-  // local save
-  toggleVerseSaved({
+  const marked = !isVerseBookmarked(n)
+  const entry = {
     bookKey: bookKey.value,
     bookName: data.value.bookName,
     chapter: chapterNum.value,
     verse: n,
-    text
-  })
-  refreshSavedList()
-  showSavedToast.value = true
+    text,
+    language: language.value,
+  }
+  const activeChapter = chapterRequest
 
   try {
-    await toggleVerseBookmark({
-      bookKey: bookKey.value,
-      bookName: data.value.bookName,
-      chapter: chapterNum.value,
-      verse: n,
-      text
-    })
-  } catch (e) {
-    bmMe.value = { ...bmMe.value, [n]: was }
-    bmCounts.value = { ...bmCounts.value, [n]: prevCount }
-
-    // rollback local
-    toggleVerseSaved({
-      bookKey: bookKey.value,
-      bookName: data.value.bookName,
-      chapter: chapterNum.value,
-      verse: n,
-      text
-    })
+    setVerseSaved(entry, marked)
     refreshSavedList()
-
-    console.error(e)
+    showSavedToast.value = true
+    if (!marked) bmMe.value = { ...bmMe.value, [n]: false }
+    await setVerseBookmark(entry, marked)
+  } catch (error) {
+    console.error(error)
   } finally {
-    bmBusy.value = { ...bmBusy.value, [n]: false }
+    if (activeChapter === chapterRequest) bmBusy.value = { ...bmBusy.value, [n]: false }
   }
 }
 
@@ -1189,7 +1103,7 @@ onMounted(async () => {
     await loadTafsirOnce()
     refreshSavedList()
     attachBmListeners()
-    loadRefsIndex(REFS_CSV_URL).catch(console.error)
+    loadRefsIndex(REFS).catch(console.error)
     await nextTick()
     await jumpToVerseFromQuery()
 
@@ -1442,7 +1356,7 @@ onMounted(async () => {
   gap: 10px;
   background: transparent;
   border: 0;
-  text-align: right;
+  text-align: start;
   cursor: pointer;
   padding: 0;
   color: var(--mk-text);
@@ -1544,7 +1458,7 @@ onMounted(async () => {
 .tafsirText {
   font-size: calc(16px * var(--mk-font-scale));
   line-height: 1.95;
-  text-align: right;
+  text-align: start;
   white-space: pre-wrap;
   opacity: 0.95;
   color: var(--mk-text);
@@ -1642,7 +1556,7 @@ onMounted(async () => {
   gap: 10px;
 }
 .savedCard {
-  text-align: right;
+  text-align: start;
   border: 1px solid var(--mk-border);
   border-radius: 18px;
   padding: 12px 12px 14px;
@@ -1662,7 +1576,7 @@ onMounted(async () => {
   padding: 0;
   margin: 0;
   cursor: pointer;
-  text-align: right;
+  text-align: start;
 }
 .savedRef {
   display: flex;
@@ -1755,7 +1669,7 @@ onMounted(async () => {
   background: #000;
   color: #fff;
   direction: rtl;
-  text-align: right;
+  text-align: start;
   unicode-bidi: plaintext;
 }
 
@@ -1779,7 +1693,7 @@ onMounted(async () => {
   background: var(--mk-card);
   border-radius: 16px;
   padding: 12px;
-  text-align: right;
+  text-align: start;
   cursor: pointer;
   box-shadow: var(--mk-shadow);
 }
@@ -1868,7 +1782,7 @@ onMounted(async () => {
   color: var(--mk-text);
   border-radius: 14px;
   padding: 10px 12px;
-  text-align: right;
+  text-align: start;
   cursor: pointer;
   font-weight: 900;
   line-height: 1.9;

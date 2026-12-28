@@ -107,6 +107,14 @@ async function fetchCalendar(): Promise<Map<string, CalendarDay>> {
         ar: text(row.prayer_tune_ar),
         en: text(row.prayer_tune_en),
       },
+      reflectionImage: {
+        ar: text(row.reflection_image_ar) || text(row.reflection_image),
+        en: text(row.reflection_image_en) || text(row.reflection_image),
+      },
+      reflectionImageAlt: {
+        ar: text(row.reflection_image_alt_ar),
+        en: text(row.reflection_image_alt_en),
+      },
       reflection: {
         ar: text(row.reflection_ar),
         en: text(row.reflection_en),

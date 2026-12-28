@@ -56,6 +56,15 @@
       </div>
     </div>
 
+    <div class="nrTrackDates" :aria-label="isArabic ? 'يوم المتابعة' : 'Tracking day'">
+      <button type="button" :aria-pressed="!trackingYesterday" @click="trackingYesterday = false">
+        {{ isArabic ? 'اليوم' : 'Today' }}
+      </button>
+      <button type="button" :aria-pressed="trackingYesterday" @click="trackingYesterday = true">
+        {{ isArabic ? 'أمس' : 'Yesterday' }}
+      </button>
+    </div>
+
     <!-- Daily prayers -->
     <div class="nrSection">
       <div class="nrSectionHead">
@@ -196,14 +205,98 @@
       </div>
     </div>
 
+    <section class="nrSection nrHabits">
+      <div class="nrHabitsHead">
+        <h3 class="nrSectionTitle">{{ isArabic ? 'عادات روحية' : 'Spiritual habits' }}</h3>
+        <button class="nrHabitAdd" type="button" @click="openHabitEditor()">
+          <span aria-hidden="true">＋</span> {{ isArabic ? 'إضافة عادة روحية' : 'Add spiritual habit' }}
+        </button>
+      </div>
+
+      <div v-if="activeHabits.length" class="nrHabitList">
+        <div v-for="habit in activeHabits" :key="habit.key" class="nrPersonalHabit">
+          <button class="nrHabitCheck" type="button" :aria-pressed="customHabitDone(habit.key)"
+            :disabled="pendingHabits.has(habit.key)" @click="toggle(habit.key)">
+            <span class="nrHabitMark" aria-hidden="true">{{ customHabitDone(habit.key) ? '✓' : '' }}</span>
+            <span>
+              <strong>{{ habit.label }}</strong>
+
+            </span>
+          </button>
+          <button class="nrHabitMore" type="button"
+            :aria-label="isArabic ? 'تعديل ' + habit.label : 'Edit ' + habit.label"
+            @click="openHabitEditor(habit)">⋯</button>
+        </div>
+      </div>
+
+      <details v-if="archivedHabits.length" class="nrArchived">
+        <summary>{{ isArabic ? 'العادات المؤرشفة' : 'Archived habits' }}</summary>
+        <div v-for="habit in archivedHabits" :key="habit.key" class="nrPersonalHabit">
+          <span>{{ habit.label }}</span>
+          <div class="nrHabitActions">
+            <button class="nrHabitMore" type="button" :disabled="addingHabit" @click="archiveHabit(habit.key, false)">
+              {{ isArabic ? 'استعادة' : 'Restore' }}
+            </button>
+            <button class="nrHabitMore nrHabitDelete" type="button" :disabled="addingHabit" @click="requestHabitDeletion(habit.key)">
+              {{ isArabic ? 'حذف' : 'Delete' }}
+            </button>
+          </div>
+        </div>
+      </details>
+
+      <ion-modal :is-open="habitEditorOpen" :dir="dir" @didDismiss="habitEditorOpen = false">
+        <ion-header>
+          <ion-toolbar>
+            <ion-title>{{ habitEditorTitle }}</ion-title>
+            <ion-buttons slot="end">
+              <ion-button :disabled="addingHabit" @click="habitEditorOpen = false">
+                {{ isArabic ? 'إلغاء' : 'Cancel' }}
+              </ion-button>
+            </ion-buttons>
+          </ion-toolbar>
+        </ion-header>
+        <ion-content class="ion-padding">
+          <form class="nrHabitForm" :dir="dir" @submit.prevent="saveHabit">
+            <label>
+              {{ isArabic ? 'اسم العادة' : 'Habit name' }}
+              <input v-model="habitName" type="text" :dir="dir" maxlength="80" required />
+            </label>
+            <p v-if="habitError" role="alert">{{ habitError }}</p>
+            <ion-button type="submit" expand="block" :disabled="!habitName.trim() || addingHabit">
+              {{ isArabic ? 'حفظ' : 'Save habit' }}
+            </ion-button>
+            <div v-if="editHabitKey" class="nrHabitActions editor-actions">
+              <ion-button type="button" fill="outline" :disabled="addingHabit" @click="archiveHabit(editHabitKey, true)">
+                {{ isArabic ? 'أرشفة العادة' : 'Archive habit' }}
+              </ion-button>
+              <ion-button type="button" fill="outline" color="danger" :disabled="addingHabit" @click="requestHabitDeletion(editHabitKey)">
+                {{ isArabic ? 'حذف العادة' : 'Delete habit' }}
+              </ion-button>
+            </div>
+          </form>
+        </ion-content>
+      </ion-modal>
+      <ion-alert
+        :is-open="habitToDelete !== null"
+        :header="isArabic ? 'حذف العادة الروحية؟' : 'Delete this spiritual habit?'"
+        :message="isArabic ? 'سيتم حذف العادة وسجل المتابعة الخاص بها.' : 'This removes the habit and its check-in history.'"
+        :buttons="deleteHabitButtons"
+        @didDismiss="habitToDelete = null"
+      />
+      <p v-if="habitError && !habitEditorOpen" role="alert">{{ habitError }}</p>
+    </section>
+
     <!-- Today note -->
     <div class="nrSection today-note">
       <div class="nrSectionHead">
         <div class="nrSectionTitle">{{ ui.noteTitle }}</div>
       </div>
 
-      <textarea class="nrTextarea" v-model="todayNote" :placeholder="ui.notePlaceholder" />
+      <textarea class="nrTextarea" :value="todayNote" @input="onTodayNoteInput" :placeholder="ui.notePlaceholder" />
       <div class="nrSaved" v-if="savedPulse">{{ ui.saved }}</div>
+      <ion-button v-if="accountsEnabled" fill="clear" size="small" :disabled="!todayNote.trim() || sharingNote"
+        @click="shareNote">{{ isArabic ? 'شارك الملاحظة' : 'Share this note' }}</ion-button>
+      <p v-if="shareNoteError" role="alert">{{ shareNoteError }}</p>
     </div>
 
     <!-- ✅ Popover for counts -->
@@ -228,9 +321,10 @@
 </template>
 
 <script setup lang="ts">
-import { IonButton, IonPopover } from "@ionic/vue";
+import { IonAlert, IonButton, IonButtons, IonContent, IonHeader, IonModal, IonPopover, IonTitle, IonToolbar } from "@ionic/vue";
 import { computed, onMounted, onBeforeUnmount, ref, watch } from "vue";
 import { useRouter, useRoute } from "vue-router";
+import { accountsEnabled } from "@/services/accountAuth";
 
 import {
   getHabitDays,
@@ -239,6 +333,14 @@ import {
   getDailyNote,
   setDailyNote,
   clearAllNotesStorage,
+  listCustomHabits,
+  addCustomHabit,
+  editCustomHabit,
+  setCustomHabitArchived,
+  deleteCustomHabit,
+  type CustomHabit,
+  type CustomHabitKey,
+  type TrackedHabitKey,
   type HabitKey,
 } from "@/utils/spiritualNotesStore";
 
@@ -247,6 +349,7 @@ import {
   lastDoneISO,
   isWeeklyOverdue,
   isMonthlyOverdue,
+  isPersonalHabitDue,
 } from "@/utils/spiritualNotesLogic";
 
 /** ✅ NEW: Firebase today counts */
@@ -363,6 +466,107 @@ const effectiveTodayISO = computed(() =>
   isDebugNote.value ? (fakeToday.value ?? props.todayISO) : props.todayISO
 );
 
+const trackingYesterday = ref(false);
+const trackingDate = computed(() =>
+  trackingYesterday.value ? addDaysISO(effectiveTodayISO.value, -1) : effectiveTodayISO.value
+);
+watch(effectiveTodayISO, () => { trackingYesterday.value = false; });
+
+const customHabits = ref<CustomHabit[]>([]);
+const customDays = ref<Partial<Record<CustomHabitKey, string[]>>>({});
+const pendingHabits = ref(new Set<TrackedHabitKey>());
+const habitName = ref("");
+const addingHabit = ref(false);
+const habitError = ref("");
+
+function customHabitDone(key: CustomHabitKey) {
+  return customDays.value[key]?.includes(trackingDate.value) ?? false;
+}
+
+async function loadCustomHabits() {
+  customHabits.value = await listCustomHabits();
+  for (const habit of customHabits.value) {
+    customDays.value[habit.key] = await getHabitDays(habit.key);
+  }
+}
+
+const activeHabits = computed(() => customHabits.value.filter(habit => !habit.archived));
+const archivedHabits = computed(() => customHabits.value.filter(habit => habit.archived));
+const habitEditorOpen = ref(false);
+const editHabitKey = ref<CustomHabitKey | null>(null);
+const habitEditorTitle = computed(() => editHabitKey.value
+  ? (isArabic.value ? "تعديل العادة الروحية" : "Edit spiritual habit")
+  : (isArabic.value ? "إضافة عادة روحية" : "Add spiritual habit"));
+
+const habitToDelete = ref<CustomHabitKey | null>(null);
+const deleteHabitButtons = computed(() => [
+  { text: isArabic.value ? "إلغاء" : "Cancel", role: "cancel" },
+  { text: isArabic.value ? "حذف نهائي" : "Delete habit and history", role: "destructive",
+    handler: () => { void removeHabit(); return false; } },
+]);
+
+function requestHabitDeletion(key: CustomHabitKey) {
+  if (!addingHabit.value && !pendingHabits.value.has(key)) habitToDelete.value = key;
+}
+
+async function removeHabit() {
+  const key = habitToDelete.value;
+  if (!key || addingHabit.value || pendingHabits.value.has(key)) return;
+  addingHabit.value = true;
+  habitError.value = "";
+  try {
+    customHabits.value = await deleteCustomHabit(key);
+    delete customDays.value[key];
+    if (editHabitKey.value === key) habitEditorOpen.value = false;
+  } catch {
+    habitError.value = isArabic.value ? "تعذّر حذف العادة." : "Unable to delete the habit.";
+  } finally {
+    addingHabit.value = false;
+    habitToDelete.value = null;
+  }
+}
+
+function openHabitEditor(habit?: CustomHabit) {
+  editHabitKey.value = habit?.key ?? null;
+  habitName.value = habit?.label ?? "";
+  habitError.value = "";
+  habitEditorOpen.value = true;
+}
+
+async function archiveHabit(key: CustomHabitKey, archived: boolean) {
+  if (addingHabit.value) return;
+  addingHabit.value = true;
+  habitError.value = "";
+  try {
+    customHabits.value = await setCustomHabitArchived(key, archived);
+    habitEditorOpen.value = false;
+  } catch {
+    habitError.value = isArabic.value ? "تعذّر حفظ التغيير." : "Unable to save the change.";
+  } finally {
+    addingHabit.value = false;
+  }
+}
+
+async function saveHabit() {
+  if (!habitName.value.trim() || addingHabit.value) return;
+  addingHabit.value = true;
+  habitError.value = "";
+  try {
+    customHabits.value = editHabitKey.value
+      ? await editCustomHabit(editHabitKey.value, habitName.value)
+      : await addCustomHabit(habitName.value, effectiveTodayISO.value);
+    habitEditorOpen.value = false;
+  } catch (error) {
+    if (error instanceof Error && error.message === "duplicate-habit") {
+      habitError.value = isArabic.value ? "يوجد عادة بهذا الاسم." : "A habit already uses this name.";
+    } else {
+      habitError.value = isArabic.value ? "تعذّر حفظ العادة." : "Unable to save the habit.";
+    }
+  } finally {
+    addingHabit.value = false;
+  }
+}
+
 function shiftFakeDay(delta: number) {
   const base = fakeToday.value ?? props.todayISO;
   fakeToday.value = addDaysISO(base, delta);
@@ -383,6 +587,23 @@ const habits = ref<Record<HabitKey, string[]>>({
 const todayNote = ref("");
 const savedPulse = ref(false);
 
+const sharingNote = ref(false);
+const shareNoteError = ref("");
+
+async function shareNote() {
+  if (sharingNote.value || !todayNote.value.trim()) return;
+  sharingNote.value = true;
+  shareNoteError.value = "";
+  try {
+    const date = effectiveTodayISO.value;
+    await setDailyNote(date, todayNote.value);
+    await router.push({ name: "SharedNotes", query: { compose: date } });
+  } catch (error) {
+    console.error(error);
+    shareNoteError.value = isArabic.value ? "تعذّر حفظ الملاحظة." : "Unable to save the note.";
+  } finally { sharingNote.value = false; }
+}
+
 /** global first day ever in notes (any habit) */
 const notesStartISO = computed(() => {
   const all = [
@@ -400,17 +621,24 @@ const notesStartISO = computed(() => {
 const hasAnyHistory = computed(() => !!notesStartISO.value);
 
 async function loadNotes() {
+  const date = effectiveTodayISO.value;
   habits.value.morning = await getHabitDays("morning");
   habits.value.bible = await getHabitDays("bible");
   habits.value.sleep = await getHabitDays("sleep");
   habits.value.communion = await getHabitDays("communion");
   habits.value.confession = await getHabitDays("confession");
 
-  todayNote.value = await getDailyNote(effectiveTodayISO.value);
+  const note = await getDailyNote(date);
+  if (date === effectiveTodayISO.value && !pendingNoteWrites.has(date)) todayNote.value = note;
+  await loadCustomHabits();
   habits.value = { ...habits.value };
 }
 
-onMounted(loadNotes);
+onMounted(() => {
+  void loadNotes();
+  window.addEventListener("mk:account-restored", loadNotes);
+});
+onBeforeUnmount(() => window.removeEventListener("mk:account-restored", loadNotes));
 
 watch(
   () => props.todayISO,
@@ -423,30 +651,44 @@ watch(
 watch(effectiveTodayISO, loadNotes);
 
 const doneToday = computed(() => {
-  const t = effectiveTodayISO.value;
+  const date = trackingDate.value;
   return {
-    morning: habits.value.morning.includes(t),
-    bible: habits.value.bible.includes(t),
-    sleep: habits.value.sleep.includes(t),
+    morning: habits.value.morning.includes(date),
+    bible: habits.value.bible.includes(date),
+    sleep: habits.value.sleep.includes(date),
   };
 });
 
-const communionDoneToday = computed(() => habits.value.communion.includes(effectiveTodayISO.value));
-const confessionDoneToday = computed(() => habits.value.confession.includes(effectiveTodayISO.value));
+const communionDoneToday = computed(() => habits.value.communion.includes(trackingDate.value));
+const confessionDoneToday = computed(() => habits.value.confession.includes(trackingDate.value));
 
-async function toggle(key: HabitKey) {
-  const iso = effectiveTodayISO.value;
-  const arr = habits.value[key] || [];
+function isBuiltInHabit(key: TrackedHabitKey): key is HabitKey {
+  return !key.startsWith("custom_");
+}
 
-  if (arr.includes(iso)) habits.value[key] = await removeHabitDay(key, iso);
-  else habits.value[key] = await addHabitDay(key, iso);
-
-  habits.value[key] = [...habits.value[key]];
-  habits.value = { ...habits.value };
-
-  // ✅ NEW: sync Firebase "today count" (doesn't touch old functionality)
-  const nowDone = habits.value[key].includes(iso);
-  syncHabitCount(key, nowDone).catch(console.error);
+async function toggle(key: TrackedHabitKey) {
+  if (pendingHabits.value.has(key)) return;
+  const date = trackingDate.value;
+  const builtIn = isBuiltInHabit(key);
+  pendingHabits.value.add(key);
+  habitError.value = "";
+  try {
+    const days = builtIn ? habits.value[key] : customDays.value[key] ?? [];
+    const updated = days.includes(date)
+      ? await removeHabitDay(key, date)
+      : await addHabitDay(key, date);
+    if (builtIn) {
+      habits.value[key] = updated;
+      void syncHabitCount(key, date, updated.includes(date));
+    } else {
+      customDays.value[key] = updated;
+    }
+  } catch (error) {
+    console.error(error);
+    habitError.value = isArabic.value ? "تعذّر حفظ المتابعة." : "Unable to save progress.";
+  } finally {
+    pendingHabits.value.delete(key);
+  }
 }
 
 /** overdue */
@@ -481,6 +723,12 @@ const reminders = computed(() => {
   const list: Array<{ key: string; text: string }> = [];
   const t = effectiveTodayISO.value;
 
+  for (const habit of activeHabits.value) {
+    if (isPersonalHabitDue(customDays.value[habit.key] ?? [], habit.createdOn, t)) {
+      list.push({ key: habit.key, text: isArabic.value ? `حان وقت: ${habit.label}` : `Due: ${habit.label}` });
+    }
+  }
+
   if (!hasAnyHistory.value) return list;
 
   const mMorning = missedStreakEndingYesterday(habits.value.morning, t);
@@ -504,18 +752,32 @@ const reminders = computed(() => {
 const hasAnyReminder = computed(() => reminders.value.length > 0);
 
 /** Note autosave */
-let noteTimer: any = null;
-watch(todayNote, () => {
-  window.clearTimeout(noteTimer);
-  noteTimer = window.setTimeout(async () => {
-    await setDailyNote(effectiveTodayISO.value, todayNote.value);
-    savedPulse.value = true;
-    window.setTimeout(() => (savedPulse.value = false), 650);
+const pendingNoteWrites = new Map<string, number>();
+function onTodayNoteInput(event: Event) {
+  const value = (event.target as HTMLTextAreaElement).value;
+  const date = effectiveTodayISO.value;
+  todayNote.value = value;
+  window.clearTimeout(pendingNoteWrites.get(date));
+  const timer = window.setTimeout(async () => {
+    try {
+      await setDailyNote(date, value);
+      if (date === effectiveTodayISO.value && pendingNoteWrites.get(date) === timer) {
+        savedPulse.value = true;
+        window.setTimeout(() => (savedPulse.value = false), 650);
+      }
+    } catch (error) {
+      console.error(error);
+    } finally {
+      if (pendingNoteWrites.get(date) === timer) pendingNoteWrites.delete(date);
+    }
   }, 450);
-});
+  pendingNoteWrites.set(date, timer);
+}
 
 /** hard reset */
 async function hardResetNotes() {
+  for (const timer of pendingNoteWrites.values()) window.clearTimeout(timer);
+  pendingNoteWrites.clear();
   await clearAllNotesStorage();
   fakeToday.value = null;
   await loadNotes();
@@ -535,22 +797,17 @@ const habitCountsToday = ref<Record<Keys, number>>({
   confession: 0,
 });
 
-const habitBusy = ref<Record<Keys, boolean>>({
-  morning: false,
-  bible: false,
-  sleep: false,
-  communion: false,
-  confession: false,
-});
+const pendingCounts = new Map<string, Promise<void>>();
 
 let unsubHabitCounts: any = null;
 
 function attachHabitCountsListener() {
   unsubHabitCounts?.();
 
-  const dateISO = effectiveTodayISO.value;
+  const dateISO = trackingDate.value;
   const keys: Keys[] = ["morning", "bible", "sleep", "communion", "confession"];
 
+  habitCountsToday.value = { morning: 0, bible: 0, sleep: 0, communion: 0, confession: 0 };
   unsubHabitCounts = listenTodayHabitCounts(dateISO, keys, (counts) => {
     habitCountsToday.value = { ...habitCountsToday.value, ...counts };
   });
@@ -560,7 +817,7 @@ onMounted(() => {
   attachHabitCountsListener();
 });
 
-watch(effectiveTodayISO, () => {
+watch(trackingDate, () => {
   attachHabitCountsListener();
 });
 
@@ -569,28 +826,13 @@ onBeforeUnmount(() => {
   unsubHabitCounts = null;
 });
 
-async function syncHabitCount(key: HabitKey, done: boolean) {
-  if (!["morning", "bible", "sleep", "communion", "confession"].includes(key)) return;
-
-  const k = key as Keys;
-  if (habitBusy.value[k]) return;
-
-  habitBusy.value = { ...habitBusy.value, [k]: true };
-
-  // ✅ optimistic
-  const prev = Number(habitCountsToday.value[k] || 0);
-  const next = Math.max(0, prev + (done ? 1 : -1));
-  habitCountsToday.value = { ...habitCountsToday.value, [k]: next };
-
-  try {
-    await setTodayHabitState(effectiveTodayISO.value, k, done);
-  } catch (e) {
-    // rollback
-    habitCountsToday.value = { ...habitCountsToday.value, [k]: prev };
-    console.error(e);
-  } finally {
-    habitBusy.value = { ...habitBusy.value, [k]: false };
-  }
+async function syncHabitCount(key: HabitKey, date: string, done: boolean) {
+  const requestKey = `${date}:${key}`;
+  const previous = pendingCounts.get(requestKey) ?? Promise.resolve();
+  const request = previous.then(() => setTodayHabitState(date, key, done)).catch(console.error);
+  pendingCounts.set(requestKey, request);
+  await request;
+  if (pendingCounts.get(requestKey) === request) pendingCounts.delete(requestKey);
 }
 
 /* =========================================================
@@ -611,6 +853,44 @@ function openHabitPopover(ev: any, key: Keys) {
 
   
 <style scoped>
+.nrTrackDates, .nrHabitsHead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block: 10px; }
+.nrTrackDates button, .nrHabitMore {
+  border: 1px solid var(--mk-border, #d1dddd);
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--mk-card, white);
+  color: var(--mk-text, #183c3e);
+  font: inherit;
+}
+.nrTrackDates button[aria-pressed="true"] { background: var(--mk-accent, #18736c); color: #142427; }
+.nrHabitsHead { justify-content: space-between; }
+.nrHabitsHead h3 { margin: 0; }
+.nrHabitAdd {
+  display: inline-flex; align-items: center; gap: 5px; padding: 8px 12px; border-radius: 10px;
+  background: var(--mk-accent, #18736c); color: #132529; font: inherit; font-weight: 750;
+}
+.nrHabitList, .nrHabitForm { display: grid; gap: 8px; }
+.nrPersonalHabit {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  border: 1px solid var(--mk-border, #d1dddd); border-radius: 12px; padding: 6px 8px;
+}
+.nrHabitCheck { display: flex; align-items: center; gap: 10px; flex: 1; text-align: start; background: transparent; color: inherit; font: inherit; }
+.nrHabitCheck strong, .nrHabitCheck small { display: block; overflow-wrap: anywhere; }
+.nrHabitCheck small { opacity: .8; }
+.nrHabitMark { display: grid; place-items: center; border: 1px solid var(--mk-accent, #18736c); border-radius: 50%; width: 25px; height: 25px; flex: 0 0 25px; }
+.nrHabitCheck[aria-pressed="true"] .nrHabitMark { background: var(--mk-accent, #18736c); color: #132529; }
+.nrHabitForm label { display: grid; gap: 6px; }
+.nrHabitForm input {
+  width: 100%; padding: 10px 12px; color: var(--ion-text-color); background: var(--ion-background-color);
+  border: 1px solid var(--ion-color-medium); border-radius: 8px; font: inherit; text-align: start;
+}
+.nrArchived { margin-block-start: 12px; }
+.nrHabitActions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.nrHabitActions.editor-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.nrHabitActions.editor-actions ion-button { margin-inline: 0; }
+.nrHabitDelete { color: #a23341; border-color: #ecc4cb; background: #fff1f3; }
+.nrArchived summary { cursor: pointer; }
+
   /* =========================
      Debug
   ========================= */

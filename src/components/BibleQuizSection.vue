@@ -1,6 +1,6 @@
 <!-- src/components/BibleQuizSection.vue -->
 <template>
-  <section class="bqWrap" dir="rtl" lang="ar">
+  <section class="bqWrap" :dir="language === 'en' ? 'ltr' : 'rtl'" :lang="language">
     <div class="bqHeader">
   <div class="bqTitle">✌︎㋡ {{ quizTitle }}</div>
 
@@ -9,8 +9,8 @@
       class="sfxBtn"
       type="button"
       @click="toggleSfx"
-      :aria-label="sfxMuted ? 'تشغيل الصوت' : 'كتم الصوت'"
-      :title="sfxMuted ? 'تشغيل الصوت' : 'كتم الصوت'"
+      :aria-label="sfxMuted ? tr('تشغيل الصوت', 'Unmute sound') : tr('كتم الصوت', 'Mute sound')"
+      :title="sfxMuted ? tr('تشغيل الصوت', 'Unmute sound') : tr('كتم الصوت', 'Mute sound')"
     >
       <span v-if="sfxMuted">🔇</span>
       <span v-else>🔊</span>
@@ -21,8 +21,8 @@
 </div>
 
 
-    <div v-if="loading" class="bqHint">جاري تحميل الأسئلة…</div>
-    <div v-else-if="error" class="bqHint bqError">تعذر تحميل الأسئلة.</div>
+    <div v-if="loading" class="bqHint">{{ tr('جاري تحميل الأسئلة…', 'Loading questions…') }}</div>
+    <div v-else-if="error" class="bqHint bqError">{{ tr('تعذر تحميل الأسئلة.', 'Unable to load questions.') }}</div>
 
     <template v-else>
       <!-- ===== MCQ Section ===== -->
@@ -32,24 +32,24 @@
         <!-- ===== Start Gate (hidden questions before start) ===== -->
         <div v-if="!submitted && !quizStarted" class="startGate">
           <div class="startCopy">
-            عندك <b> سؤال{{ mcqList.length === 1 ? "" : "ين" }}</b>
-            وقدامك <b>{{ totalSeconds }}</b> ثانية.
+            {{ tr(`عدد الأسئلة: ${mcqList.length} · الوقت: ${totalSeconds} ثانية.`,
+              `${mcqList.length} question(s) · ${totalSeconds} seconds.`) }}
           </div>
 
           <button class="startBtn" type="button" @click="startQuiz">
-            🚀 ابدأ الاختبار
+            {{ tr('🚀 ابدأ الاختبار', '🚀 Start quiz') }}
           </button>
 
           <div class="startHint">
-            * بعد ما يبدأ العداد، لو الوقت خلص هتظهر النتيجة تلقائيًا.
+            {{ tr('* بعد ما يبدأ العداد، لو الوقت خلص هتظهر النتيجة تلقائيًا.', 'When time runs out, your result appears automatically.') }}
           </div>
         </div>
 
         <!-- ===== Timer Bar (only after start and before submit) ===== -->
         <div v-if="quizStarted && !submitted" class="timerWrap" aria-live="polite">
           <div class="timerTop">
-            <span class="timerLabel">⏳ الوقت المتبقي</span>
-            <span class="timerNum">{{ timeLeft }}ث</span>
+            <span class="timerLabel">{{ tr('⏳ الوقت المتبقي', '⏳ Time left') }}</span>
+            <span class="timerNum">{{ timeLeft }} {{ tr('ث', 's') }}</span>
           </div>
 
           <div class="timerBar" role="progressbar"
@@ -61,7 +61,7 @@
           </div>
 
           <div v-if="timeLeft <= 10" class="timerWarn">
-            ⚠️ باقي {{ timeLeft }} ثانية
+            {{ tr(`⚠️ باقي ${timeLeft} ثانية`, `⚠️ ${timeLeft} seconds remaining`) }}
           </div>
         </div>
 
@@ -69,7 +69,7 @@
         <div v-if="quizStarted || submitted" class="mcqBody">
           <div v-for="q in mcqList" :key="q.id" class="mcqBlock">
             <div class="mcqQ">
-              <span class="mcqNum">س{{ q.questionNumber }}</span>
+              <span class="mcqNum">{{ tr('س', 'Q') }}{{ q.questionNumber }}</span>
               <span class="mcqTxt">{{ q.question }}</span>
             </div>
 
@@ -104,14 +104,14 @@
             </div>
 
             <div v-if="submitted" class="mcqAfter">
-              <div v-if="isMcqCorrect(q)" class="mcqExplain ok">✅ إجابة صحيحة</div>
-              <div v-else class="mcqExplain bad">❌ إجابة خاطئة</div>
+              <div v-if="isMcqCorrect(q)" class="mcqExplain ok">{{ tr('✅ إجابة صحيحة', '✅ Correct') }}</div>
+              <div v-else class="mcqExplain bad">{{ tr('❌ إجابة خاطئة', '❌ Incorrect') }}</div>
 
               <div
                 v-if="showCorrectAnswers && !isMcqCorrect(q)"
                 class="mcqCorrectReveal"
               >
-                الإجابة الصحيحة: <b>{{ correctTextFor(q) }}</b>
+                {{ tr('الإجابة الصحيحة', 'Correct answer') }} <b>{{ correctTextFor(q) }}</b>
               </div>
             </div>
           </div>
@@ -122,7 +122,7 @@
             :disabled="submitted || !canSubmit || timeLeft === 0"
             @click="submit('manual')"
           >
-            ✅ تأكيد الإجابات
+            {{ tr('✅ تأكيد الإجابات', '✅ Submit answers') }}
           </button>
         </div>
 
@@ -132,17 +132,17 @@
           </div>
 
           <template v-if="score === mcqList.length">
-            👏 ممتاز! كل الإجابات صح
+            {{ tr('👏 ممتاز! كل الإجابات صح', '👏 Well done! All answers are correct.') }}
           </template>
           <template v-else-if="score === 1">
-            🙂 50% — إجابة واحدة صح
+            {{ tr('🙂 50% — إجابة واحدة صح', '🙂 One correct answer.') }}
           </template>
           <template v-else>
-            😅 ولا يهمك… جرّب بكرة
+            {{ tr('😅 ولا يهمك… جرّب بكرة', 'Try again tomorrow.') }}
           </template>
 
           <div v-if="submitReason === 'timeout'" class="timeoutNote">
-            ⏱️ انتهى الوقت — تم حساب النتيجة تلقائيًا.
+            {{ tr('⏱️ انتهى الوقت — تم حساب النتيجة تلقائيًا.', '⏱️ Time is up. Your answers have been scored.') }}
           </div>
         </div>
       </div>
@@ -156,15 +156,15 @@
         <textarea
           class="essayBox"
           v-model="essayText"
-          placeholder="اكتب إجابتك/تأملك هنا… (سيتم الحفظ تلقائيًا على الجهاز)"
+          :placeholder="tr('اكتب إجابتك/تأملك هنا…', 'Write your reflection here…')"
           @input="saveEssay"
         />
 
-        <div class="essaySaved" v-if="essaySavedTick">✓ تم الحفظ</div>
+        <div class="essaySaved" v-if="essaySavedTick">{{ tr('✓ تم الحفظ', '✓ Saved') }}</div>
       </div>
 
       <div v-if="!mcqList.length && !ta2amol" class="bqHint">
-        لا توجد أسئلة لهذا اليوم.
+        {{ tr('لا توجد أسئلة لهذا اليوم.', 'No questions for this chapter.') }}
       </div>
     </template>
   </section>
@@ -173,6 +173,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onBeforeUnmount, ref, watch } from "vue"
 import Papa from "papaparse"
+import { bibleRowLanguage, bibleSheet } from '@/config/bibleSources'
 
 type QuestionType = "mcq" | "ta2amol"
 type SubmitReason = "manual" | "timeout" | "restore"
@@ -199,6 +200,7 @@ type Mcq = {
 }
 
 const props = defineProps<{
+  language?: 'ar' | 'en'
   dateIso?: string // اختياري للعرض فقط
   book: string
   chapter: string | number
@@ -216,14 +218,12 @@ const chapterNum = computed(() => {
 
 
 
-const quizTitle = computed(() => props.quizTitle || "مين فاكر؟")
-const ta2amolTitle = computed(() => props.ta2amolTitle || "خلوة مع الكتاب المقدس")
+const language = computed(() => props.language ?? 'ar')
+const tr = (ar: string, en: string) => language.value === 'en' ? en : ar
+const quizTitle = computed(() => props.quizTitle || tr("مين فاكر؟", "Bible quiz"))
+const ta2amolTitle = computed(() => props.ta2amolTitle || tr("خلوة مع الكتاب المقدس", "Bible reflection"))
 const mcqCount = computed(() => Math.max(1, Number(props.mcqCount ?? 2) || 2))
 const totalSeconds = computed(() => Math.max(10, Number(props.seconds ?? 90) || 90))
-
-// ✅ Google Sheets CSV
-const SHEET_CSV_URL =
-  "https://docs.google.com/spreadsheets/d/e/2PACX-1vRfqSbb9J3DUYpOVRPXj8QjyLN603lzrsmp3tQsnUH4-vAnqKH6ijNDayAcjV9YIrrbvBTf4VPh6ip5/pub?gid=0&single=true&output=csv"
 
 // sounds (put files in public/sfx/)
 const SFX_CLAP = "/sfx/clap.mp3"
@@ -360,10 +360,10 @@ const essaySavedTick = ref(false)
 
 // ===== keys =====
 function essayKey() {
-  return `mk_ta2amol_${bookKey.value}_${chapterNum.value}`
+  return `mk_ta2amol_${language.value === "en" ? "en_" : ""}${bookKey.value}_${chapterNum.value}`
 }
 function quizAttemptKey() {
-  return `mk_quiz_attempt_${bookKey.value}_${chapterNum.value}`
+  return `mk_quiz_attempt_${language.value === "en" ? "en_" : ""}${bookKey.value}_${chapterNum.value}`
 }
 
 
@@ -400,17 +400,17 @@ function loadEssay() {
   } catch {}
 }
 
-let essaySaveTimer: any = null
 function saveEssay() {
-  clearTimeout(essaySaveTimer)
-  essaySaveTimer = setTimeout(() => {
-    try {
-      localStorage.setItem(essayKey(), essayText.value || "")
-      essaySavedTick.value = true
-      setTimeout(() => (essaySavedTick.value = false), 900)
-    } catch {}
-  }, 250)
+  try {
+    // Persist under the current language and chapter before navigation can change them.
+    localStorage.setItem(essayKey(), essayText.value || "")
+    essaySavedTick.value = true
+    window.clearTimeout(essaySavedTimer)
+    essaySavedTimer = window.setTimeout(() => (essaySavedTick.value = false), 900)
+  } catch {}
 }
+let essaySavedTimer: number | undefined
+
 
 // ===== helpers =====
 function normalizeType(v: any): QuestionType | null {
@@ -491,7 +491,10 @@ function computeScore() {
 }
 
 // ===== load sheet =====
+let loadVersion = 0
 async function loadFromSheet() {
+  const version = ++loadVersion
+  const locale = language.value
   loading.value = true
   error.value = false
 
@@ -501,7 +504,9 @@ async function loadFromSheet() {
   timeLeft.value = totalSeconds.value
 
   try {
-    const res = await fetch(SHEET_CSV_URL, { cache: "no-store" })
+    const { url, defaultLanguage } = bibleSheet('quiz', locale)
+    const res = await fetch(url, { cache: "no-store" })
+    if (!res.ok) throw new Error(`Quiz sheet HTTP ${res.status}`)
     const csv = await res.text()
 
     const parsed = Papa.parse(csv, {
@@ -511,7 +516,10 @@ async function loadFromSheet() {
 })
 
 
-    const raw = (parsed.data as any[]) || []
+    if (version !== loadVersion) return
+    const raw = (parsed.data as any[]).filter(row =>
+      bibleRowLanguage(row.language ?? row.lang, defaultLanguage) === locale
+    )
 
     const cleaned: SheetRow[] = raw
   .map((x) => {
@@ -524,7 +532,7 @@ async function loadFromSheet() {
       question: safeText(x.question),
 
       // بعد transformHeader هتبقى بالظبط كده
-      "correct answer": safeText(x["correct answer"]),
+      "correct answer": safeText(x["correct answer"] ?? x.correct_answer),
       distractor_b: safeText(x.distractor_b),
       distractor_c: safeText(x.distractor_c),
       distractor_d: safeText(x.distractor_d),
@@ -577,9 +585,9 @@ async function loadFromSheet() {
     }
   } catch (e) {
     console.error(e)
-    error.value = true
+    if (version === loadVersion) error.value = true
   } finally {
-    loading.value = false
+    if (version === loadVersion) loading.value = false
   }
 }
 
@@ -625,7 +633,7 @@ function submit(reason: SubmitReason) {
 
 
 watch(
-  () => [props.book, props.chapter, props.dateIso],
+  () => [props.book, props.chapter, props.dateIso, props.language],
   () => {
     loadEssay()
     loadFromSheet()
@@ -637,12 +645,12 @@ watch(
 onMounted(() => {
   loadSfxMuted()
   try { sfxClap.load(); sfxSuccess.load(); sfxFail.load(); } catch {}
-  loadEssay()
-  loadFromSheet()
 })
 
 
 onBeforeUnmount(() => {
+  loadVersion++
+  window.clearTimeout(essaySavedTimer)
   clearTick()
 })
 </script>
@@ -1291,7 +1299,7 @@ onBeforeUnmount(() => {
   font-weight: 1100;
   line-height: 1.9;
   margin-bottom: 10px;
-  text-align: right;
+  text-align: start;
   color: var(--ink);
 }
 
