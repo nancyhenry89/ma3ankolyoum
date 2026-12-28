@@ -16,7 +16,18 @@
         </div>
         <p v-if="!accountsEnabled">{{ t('خدمة الحساب غير مفعّلة على هذه النسخة.', 'Accounts are unavailable on this build.') }}</p>
         <section v-else-if="!accountUser" class="account-card account-providers" :aria-label="t('طرق تسجيل الدخول', 'Sign-in options')">
-          <ion-button expand="block" fill="outline" class="account-provider google" :disabled="busy" @click="signIn('google')">
+          <template v-if="directGoogle">
+            <div ref="googleButton" class="account-google-button" :inert="busy" :aria-busy="googleLoading"></div>
+            <p v-if="googleLoading" class="account-google-loading" role="status">
+              {{ t('جارٍ تحميل تسجيل الدخول بحساب Google…', 'Loading Google sign-in…') }}
+            </p>
+            <ion-button v-if="googleUnavailable" expand="block" fill="outline" class="account-provider google"
+              :disabled="busy" @click="googleAttempt++">
+              {{ t('إعادة تحميل تسجيل الدخول بحساب Google', 'Reload Google sign-in') }}
+            </ion-button>
+          </template>
+          <ion-button v-else expand="block" fill="outline" class="account-provider google" :disabled="busy"
+            @click="signIn('google')">
             <IonIcon slot="start" :icon="logoGoogle" aria-hidden="true" />
             {{ t('المتابعة بحساب Google', 'Continue with Google') }}
           </ion-button>
@@ -70,14 +81,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonPage, IonTitle, IonToggle, IonToolbar } from '@ionic/vue'
 import { Capacitor } from '@capacitor/core'
 import { chatbubblesOutline, cloudOutline, logoApple, logoGoogle, personCircleOutline, trophyOutline } from 'ionicons/icons'
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
 import { Share } from '@capacitor/share'
-import { accountUser, accountsEnabled, signInAccount, signOutAccount, type LoginProvider } from '@/services/accountAuth'
+import { accountUser, accountsEnabled, signInAccount, signInWithGoogleIdToken, signOutAccount, type LoginProvider } from '@/services/accountAuth'
+import { googleWebClientId, loadGoogleSignIn, renderGoogleSignIn } from '@/services/googleWebSignIn'
 import { competitionNotifications, setCompetitionNotifications } from '@/utils/pushNotifications'
 import { accountSignInIssue } from '@/services/accountDiagnostics'
 import { downloadAccountBackup, lastSyncAt, syncAccount, syncErrorCode, syncStatus } from '@/services/accountSync'
@@ -90,6 +102,39 @@ const busy = ref(false)
 const returning = ref(false)
 const message = ref('')
 const signInCode = ref<string | null>(null)
+const directGoogle = !Capacitor.isNativePlatform() && !!googleWebClientId
+const googleButton = ref<HTMLElement | null>(null)
+const googleLoading = ref(false)
+const googleUnavailable = ref(false)
+const googleAttempt = ref(0)
+
+watch([googleButton, googleAttempt, ar], async ([button, , arabic], _, onCleanup) => {
+  if (!button) return
+  let active = true
+  let release: (() => void) | undefined
+  onCleanup(() => {
+    active = false
+    release?.()
+    button.replaceChildren()
+  })
+
+  googleLoading.value = true
+  googleUnavailable.value = false
+  try {
+    const client = await loadGoogleSignIn()
+    if (!active) return
+    release = renderGoogleSignIn(client, button, arabic ? 'ar' : 'en', ({ credential }) => {
+      if (credential && route.path === '/tabs/account') {
+        void signIn('google', () => signInWithGoogleIdToken(credential))
+      }
+    })
+  } catch {
+    if (active) googleUnavailable.value = true
+  } finally {
+    if (active) googleLoading.value = false
+  }
+}, { flush: 'post' })
+
 const statusLabel = computed(() => {
   if (syncStatus.value === 'syncing') return t('جارٍ حفظ البيانات…', 'Syncing your data…')
   if (syncStatus.value === 'pending') return t('البيانات محفوظة على الجهاز وبانتظار المزامنة.', 'Your device data is waiting to sync.')
@@ -106,12 +151,13 @@ async function goBackToFeature() {
   window.location.reload()
 }
 
-async function signIn(provider: LoginProvider) {
+async function signIn(provider: LoginProvider, authenticate = () => signInAccount(provider, returning.value)) {
+  if (busy.value) return
   busy.value = true
   message.value = ''
   signInCode.value = null
   try {
-    const synced = await signInAccount(provider, returning.value)
+    const synced = await authenticate()
     if (synced) await goBackToFeature()
     else message.value = t('تم تسجيل الدخول. يمكن إعادة المزامنة عند توفر الاتصال.', 'Signed in. Retry sync when a connection is available.')
   } catch (error) {
@@ -216,6 +262,9 @@ async function backup() {
 .account-provider { --border-radius: 11px; min-height: 46px; font-weight: 700; text-transform: none; letter-spacing: 0; }
 .account-provider.google { --color: #155a68; --background: #edf9f7; --border-color: #b8e2df; }
 .account-provider.apple { --color: #fff; --background: #22213e; }
+.account-google-button { display: grid; justify-items: center; }
+.account-google-button:empty { min-height: 0; }
+.account-google-loading { margin: 4px 0; text-align: center; font-size: .9rem; }
 .account-sync { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
 .account-sync > div { display: flex; align-items: center; gap: 8px; font-weight: 650; }
 .account-sync p { margin: 0; }

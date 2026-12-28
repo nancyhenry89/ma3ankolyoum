@@ -2,11 +2,11 @@ import { Capacitor } from '@capacitor/core'
 import { FirebaseAuthentication } from '@capacitor-firebase/authentication'
 import {
   GoogleAuthProvider, OAuthProvider, linkWithCredential, linkWithPopup, onIdTokenChanged,
-  signInWithCredential, signInWithPopup, signOut, type User,
+  signInWithCredential, signInWithPopup, signOut, type AuthCredential, type User,
 } from 'firebase/auth'
 import { shallowRef } from 'vue'
 import { removeCompetitionDevice } from '@/utils/pushNotifications'
-import { auth, ensureAnonAuth } from '@/lib/firebase'
+import { auth, ensureAnonAuth, pendingGuestSignIn } from '@/lib/firebase'
 import { activateProfile, setSyncPaused, startAccountSync, syncAccount } from '@/services/accountSync'
 
 export type LoginProvider = 'google' | 'apple'
@@ -39,6 +39,17 @@ function canFallback(error: unknown) {
   return code === 'auth/credential-already-in-use' || code === 'auth/provider-already-linked'
 }
 
+async function authenticateCredential(credential: AuthCredential, guest: User | null) {
+  if (guest) {
+    try {
+      return (await linkWithCredential(guest, credential)).user
+    } catch (error) {
+      if (!canFallback(error)) throw error
+    }
+  }
+  return (await signInWithCredential(auth, credential)).user
+}
+
 async function authenticate(provider: LoginProvider) {
   const guest = auth.currentUser?.isAnonymous ? auth.currentUser : null
   const oauth = provider === 'google' ? new GoogleAuthProvider() : new OAuthProvider('apple.com')
@@ -58,14 +69,7 @@ async function authenticate(provider: LoginProvider) {
       : new OAuthProvider('apple.com').credential({
         idToken: token.idToken, accessToken: token.accessToken, rawNonce: token.nonce,
       })
-    if (guest) {
-      try {
-        return (await linkWithCredential(guest, credential)).user
-      } catch (error) {
-        if (!canFallback(error)) throw error
-      }
-    }
-    return (await signInWithCredential(auth, credential)).user
+    return authenticateCredential(credential, guest)
   }
 
   if (guest) {
@@ -84,16 +88,11 @@ async function authenticate(provider: LoginProvider) {
   return (await signInWithPopup(auth, oauth)).user
 }
 
-export async function signInAccount(provider: LoginProvider, returning = false) {
+async function finishSignIn(getUser: () => Promise<User>) {
   if (!accountsEnabled) throw new Error('Accounts unavailable')
   await setSyncPaused(true)
   try {
-    const user = returning
-      ? await (async () => {
-        if (auth.currentUser?.isAnonymous) await signOut(auth)
-        return authenticate(provider)
-      })()
-      : await authenticate(provider)
+    const user = await getUser()
     try {
       await activateProfile(user.uid)
       accountUser.value = user
@@ -104,6 +103,22 @@ export async function signInAccount(provider: LoginProvider, returning = false) 
     await setSyncPaused(false)
   }
   return syncAccount()
+}
+
+export function signInAccount(provider: LoginProvider, returning = false) {
+  return finishSignIn(async () => {
+    if (returning && auth.currentUser?.isAnonymous) await signOut(auth)
+    return authenticate(provider)
+  })
+}
+
+export function signInWithGoogleIdToken(idToken: string) {
+  return finishSignIn(async () => {
+    await auth.authStateReady()
+    await pendingGuestSignIn()
+    const guest = auth.currentUser?.isAnonymous ? auth.currentUser : null
+    return authenticateCredential(GoogleAuthProvider.credential(idToken), guest)
+  })
 }
 
 export async function signOutAccount() {

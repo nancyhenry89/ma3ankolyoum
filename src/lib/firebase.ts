@@ -1,7 +1,7 @@
 // src/lib/firebase.ts
 import { initializeApp } from "firebase/app";
 import { connectFirestoreEmulator, getFirestore } from "firebase/firestore";
-import { connectAuthEmulator, getAuth, signInAnonymously } from "firebase/auth";
+import { connectAuthEmulator, getAuth, signInAnonymously, type User } from "firebase/auth";
 import { Capacitor } from "@capacitor/core";
 
 import { initializeAppCheck, ReCaptchaV3Provider } from "firebase/app-check";
@@ -48,17 +48,25 @@ export function initAppCheckWeb() {
   }
 }
 
-// ✅ ensure auth exists
-export async function ensureAnonAuth() {
-  try {
-    await auth.authStateReady();
-    if (auth.currentUser) return auth.currentUser;
-    const res = await signInAnonymously(auth);
-    return res.user;
-  } catch (e) {
-    console.error("Anonymous sign-in failed:", e);
-    return null;
-  }
+let guestSignIn: Promise<User | null> | null = null;
+
+export function pendingGuestSignIn() {
+  return guestSignIn;
+}
+
+export function ensureAnonAuth() {
+  guestSignIn ??= (async () => {
+    try {
+      await auth.authStateReady();
+      if (auth.currentUser) return auth.currentUser;
+      const res = await signInAnonymously(auth);
+      return res.user;
+    } catch (e) {
+      console.error("Anonymous sign-in failed:", e);
+      return null;
+    }
+  })().finally(() => { guestSignIn = null; });
+  return guestSignIn;
 }
 
 export async function ensureAnonymousUser() {
