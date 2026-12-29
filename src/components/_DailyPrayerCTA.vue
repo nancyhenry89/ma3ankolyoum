@@ -104,7 +104,7 @@ watch(
 }
 
 .dpTitle{
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
   font-weight: 900;
   font-size: 19px;
   line-height: 1.7;

@@ -1252,7 +1252,7 @@ watch(profile, () => {
     color: var(--sr-text);
     backdrop-filter: blur(10px);
     box-shadow: var(--sr-shadow-1);
-    font-family:"Noto Kufi Arabic", system-ui, sans-serif;
+    font-family:var(--mk-ui-font);
   }
 
   /* =====================================================
@@ -1289,7 +1289,7 @@ watch(profile, () => {
     --padding-bottom: 10px;
     --box-shadow: 0 10px 18px rgba(0,0,0,0.10);
     transform: translateZ(0);
-    font-family:"Noto Kufi Arabic", system-ui, sans-serif;
+    font-family:var(--mk-ui-font);
     font-size:12px;
   }
   .srTodayBtn .btnInner{ display:inline-flex; align-items:center; gap:8px; }
@@ -1336,7 +1336,7 @@ watch(profile, () => {
   border: 1px dashed rgba(255, 160, 60, 0.55);
   background: linear-gradient(135deg, rgb(255 200 120), rgba(255, 255, 255, 0.55));
   box-shadow: 0 8px 16px rgba(255, 170, 80, 0.18);
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
   font-weight: 900;
 }
 

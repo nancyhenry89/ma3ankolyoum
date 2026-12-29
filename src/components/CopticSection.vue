@@ -348,7 +348,7 @@ watch(
   gap:10px;
   cursor:pointer;
   color:#fff;
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
   font-size: 20px;
   font-weight: 900;
 
@@ -366,7 +366,7 @@ watch(
   font-size: 20px;
   display: inline-block;
   margin-bottom: 12px;
-  font-family:"Noto Kufi Arabic", system-ui, sans-serif;
+  font-family:var(--mk-ui-font);
   text-align:center;
   width:100%
 }

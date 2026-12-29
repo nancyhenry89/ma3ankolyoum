@@ -25,7 +25,7 @@
     {{ errorMsg }}
   </p>
 
-  <div v-if="dataHtml" class="md" style="margin-top:20px;text-align:center;font-weight: bold;font-family: Noto Kufi Arabic,system-ui,sans-serif;" v-html="dataHtml"></div>
+  <div v-if="dataHtml" class="md" style="margin-top:20px;text-align:center;font-weight: bold;font-family: var(--mk-ui-font);" v-html="dataHtml"></div>
 </div>
 
       </ion-content>

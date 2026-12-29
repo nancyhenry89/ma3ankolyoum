@@ -236,7 +236,7 @@ async function openYoutube() {
     font-weight: 1000;
     line-height: 1.35;
     color: var(--mk-text);
-    font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+    font-family: var(--mk-ui-font);
   }
   
   .ocSub{
@@ -245,7 +245,7 @@ async function openYoutube() {
     font-weight: 900;
     opacity: 0.92;
     color: var(--mk-text);
-    font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+    font-family: var(--mk-ui-font);
   }
   
   /* Video */
@@ -290,7 +290,7 @@ async function openYoutube() {
     background: rgba(255,255,255,0.55);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
-    font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+    font-family: var(--mk-ui-font);
     background: radial-gradient(600px 200px at 20% 0%, rgba(32,178,170,0.35), transparent 60%),
     linear-gradient(135deg, var(--mk-dark), rgba(16,27,47,0.90));
     color: #fff;
@@ -330,7 +330,7 @@ async function openYoutube() {
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
   
-    font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+    font-family: var(--mk-ui-font);
     font-size: 16px;
     font-weight: 800;
     line-height: 2;
@@ -362,7 +362,7 @@ async function openYoutube() {
     font-weight: 1000;
     font-size: 35px;
     margin-bottom: 10px;
-    font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+    font-family: var(--mk-ui-font);
   }
   
   .ocAudio{
@@ -426,7 +426,7 @@ async function openYoutube() {
 }
 
 .ocPlayTxt{
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
   font-size: 15px;
 }
 

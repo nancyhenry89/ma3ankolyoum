@@ -250,7 +250,7 @@ watch(
 
 .dpHeroTitle{
   margin: 0 0 10px;
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
   font-size: 20px;
   font-weight: 1000;
   color: #0b1f33;
@@ -305,7 +305,7 @@ watch(
 .mkSettingsTitle{
   font-weight: 1000;
   color: var(--mk-text, #0b1f33);
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
   font-size: 16px;
 }
 
@@ -353,7 +353,7 @@ watch(
 .mkLbl{
   font-weight: 1000;
   color: var(--mk-text, #0b1f33);
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
 }
 
 :global(html[data-mk-theme="dark"]) .mkLbl{
@@ -427,7 +427,7 @@ ion-range{
 }
 
 .dpAccTitle{
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
   font-size: 15px;
   font-weight: 900;
   color: #0b1f33;

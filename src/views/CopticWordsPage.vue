@@ -311,7 +311,7 @@ async function play(url: string) {
   line-height: 1.55;
   opacity: 0.92 !important;
   color: var(--mk-text);
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
 }
 
 /* If you are in EN mode, you probably want Inter */

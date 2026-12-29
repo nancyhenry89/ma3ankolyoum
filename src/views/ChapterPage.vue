@@ -106,18 +106,24 @@
             :class="{
     flashVerse: flashVerse === v.n,
     hasVideo: verseHasVideo(v.n),
-    isBookmarked: isVerseBookmarked(v.n)
+    isBookmarked: isVerseBookmarked(v.n),
+    preface: v.n === 0,
   }"
             :id="`v-${v.n}`"
           >
             <!-- Section title -->
-            <div v-if="sectionTitleAt(v.n)" class="sectionInline">
+            <button v-if="v.n === 0" type="button" class="sectionInline prefaceTitle"
+              :aria-expanded="prefaceOpen" @click="toggleVerse(v.n)">
+              {{ prefaceTitle }}
+              <IonIcon :icon="chevronDownOutline" aria-hidden="true" />
+            </button>
+            <div v-else-if="sectionTitleAt(v.n)" class="sectionInline">
               {{ sectionTitleAt(v.n) }}
             </div>
 
             <!-- Row -->
-            <div class="verseRow">
-              <button class="verseMain" type="button" @click="toggleVerse(v.n)">
+            <div v-if="v.n !== 0" class="verseRow">
+              <button class="verseMain" type="button" :aria-expanded="isOpen(v.n)" @click="toggleVerse(v.n)">
                 <div class="num">{{ v.n }}</div>
                 <div class="txt">{{ v.t }}</div>
 
@@ -155,6 +161,7 @@
 
             <!-- Tafsir -->
             <div v-if="isOpen(v.n)" class="tafsirBox">
+              <p v-if="v.n === 0 && prefaceText" class="tafsirText prefaceText">{{ prefaceText }}</p>
               <!-- ✅ Verse Video (if available) -->
 <VerseVideo
   v-if="getVideoForVerse(v.n)"
@@ -430,7 +437,7 @@ const verseFonts = [
   { label: "Scheherazade New", value: `"Scheherazade New", serif` },
   { label: "Amiri", value: `"Amiri", serif` },
   { label: "Noto Naskh Arabic", value: `"Noto Naskh Arabic", system-ui, sans-serif` },
-  { label: "Noto Kufi Arabic", value: `"Noto Kufi Arabic", system-ui, sans-serif` }
+  { label: "Noto Sans Arabic", value: `"Noto Sans Arabic", system-ui, sans-serif` }
 ]
 
 function readChapterSettings(): ChapterSettingsStateV2 {
@@ -441,7 +448,7 @@ function readChapterSettings(): ChapterSettingsStateV2 {
     return {
       fontScale: Number.isFinite(fontScale) ? Math.min(1.75, Math.max(0.85, fontScale)) : defaults.fontScale,
       verseFont: typeof saved?.verseFont === "string" && saved.verseFont.trim()
-        ? saved.verseFont : defaults.verseFont,
+        ? saved.verseFont.replace(/Noto Kufi Arabic/gi, "Noto Sans Arabic") : defaults.verseFont,
     }
   } catch {
     return defaults
@@ -503,7 +510,17 @@ const introAvailable = computed(() => {
 })
 
 const sections = computed(() => data.value?.sections || [])
-const verses = computed(() => data.value?.verses || [])
+const verses = computed(() => {
+  const rows = data.value?.verses ?? []
+  return sections.value.some(section => Number(section.fromVerse) === 0) && !rows.some(verse => verse.n === 0)
+    ? [{ n: 0, t: '' }, ...rows]
+    : rows
+})
+const prefaceTitle = computed(() => sectionTitleAt(0) || tr('مقدمة', 'Introduction'))
+const prefaceText = computed(() => {
+  const text = verses.value.find(verse => verse.n === 0)?.t.trim() ?? ''
+  return prefaceTitle.value.replace(/^[^\p{L}\p{N}]+/u, '').trim() === text ? '' : text
+})
 const chapterTitle = computed(() => data.value?.chapterTitle || "")
 
 const headerTitle = computed(() => {
@@ -846,12 +863,18 @@ function closeTopModal() {
 const tafsirRows = ref<TafsirRow[]>([])
 const tafsirLoading = ref(false)
 const openVerse = ref<number | null>(null)
+const prefaceOpen = ref(true)
 
 function isOpen(n: number) {
-  return openVerse.value === n
+  return n === 0 ? prefaceOpen.value : openVerse.value === n
 }
 
 async function toggleVerse(n: number) {
+  if (n === 0) {
+    prefaceOpen.value = !prefaceOpen.value
+    if (prefaceOpen.value && !tafsirRows.value.length) await loadTafsirOnce()
+    return
+  }
   if (openVerse.value === n) {
     openVerse.value = null
     return
@@ -964,7 +987,8 @@ async function jumpToVerseFromQuery() {
   const qv = typeof route.query.v === "string" ? Number(route.query.v) : NaN
   if (!Number.isFinite(qv)) return
 
-  openVerse.value = qv
+  if (qv === 0) prefaceOpen.value = true
+  else openVerse.value = qv
   if (!tafsirRows.value.length) await loadTafsirOnce()
 
   await nextTick()
@@ -990,6 +1014,7 @@ watch(
     try {
       tafsirRows.value = []
       openVerse.value = null
+      prefaceOpen.value = true
       bmBusy.value = {}
       bmCounts.value = {}
       bmMe.value = {}
@@ -1126,7 +1151,7 @@ onMounted(async () => {
   --mk-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
   --mk-shadow-strong: 0 16px 34px rgba(0, 0, 0, 0.1);
 
-  font-family: "Noto Naskh Arabic", "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: "Noto Naskh Arabic", "Noto Sans Arabic", system-ui, sans-serif;
   color: var(--mk-text);
 
   /* ✅ settings defaults */
@@ -1182,7 +1207,7 @@ onMounted(async () => {
   font-weight: 900;
   text-align: center;
   margin: 6px 0 10px;
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
   color: var(--mk-text);
 }
 
@@ -1271,7 +1296,7 @@ onMounted(async () => {
   box-shadow: var(--mk-shadow);
   font-weight: 1000;
   cursor: pointer;
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
   background: radial-gradient(600px 200px at 20% 0%, rgba(32, 178, 170, 0.35), transparent 60%),
     linear-gradient(135deg, #182a44, rgba(16, 27, 47, 0.90));
   color: #fff;
@@ -1309,7 +1334,7 @@ onMounted(async () => {
   align-items: center;
   justify-content: space-between;
   gap: 5px;
-  font-family: "Noto Kufi Arabic", "Noto Naskh Arabic", system-ui, sans-serif !important;
+  font-family: "Noto Sans Arabic", "Noto Naskh Arabic", system-ui, sans-serif !important;
 }
 .topCtaBtn * {
   font-family: inherit !important;
@@ -1453,7 +1478,7 @@ onMounted(async () => {
   border-radius: 14px;
   background: rgba(31, 182, 170, 0.10);
   border: 1px solid rgba(31, 182, 170, 0.18);
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
 }
 .tafsirText {
   font-size: calc(16px * var(--mk-font-scale));
@@ -1463,6 +1488,25 @@ onMounted(async () => {
   opacity: 0.95;
   color: var(--mk-text);
 }
+.preface .prefaceTitle {
+  display: block;
+  position: relative;
+  width: calc(100% - 16px);
+  padding-inline: 38px;
+  border: 0;
+  background: #ffdfbd;
+  color: #713709;
+  box-shadow: none;
+  cursor: pointer;
+}
+.prefaceTitle ion-icon { position: absolute; inset-inline-end: 13px; top: 50%; transform: translateY(-50%); }
+.prefaceTitle[aria-expanded="true"] ion-icon { transform: translateY(-50%) rotate(180deg); }
+.preface .tafsirBox { margin-top: 6px; background: #fff3e6; border-color: #f3d3ae; }
+.preface .tafsirText { color: #52331d; }
+.prefaceText { margin: 0 0 6px; font-weight: 650; }
+:global(html[data-mk-theme="dark"]) .preface .prefaceTitle { background: #604022; color: #ffe0b7; }
+:global(html[data-mk-theme="dark"]) .preface .tafsirBox { background: #352719; border-color: #765032; }
+:global(html[data-mk-theme="dark"]) .preface .tafsirText { color: #ffe4c6; }
 .tafsirHint {
   font-size: calc(14px * var(--mk-font-scale));
   color: rgba(11, 43, 64, 0.70);
@@ -1492,7 +1536,7 @@ onMounted(async () => {
   padding: 7px 10px;
   border-radius: 999px;
   cursor: pointer;
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
   font-size: calc(15px * var(--mk-font-scale));
 }
 
@@ -1613,7 +1657,7 @@ onMounted(async () => {
   line-height: 1.95;
   font-weight: 800;
   opacity: 0.95;
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
   color: var(--mk-text);
   font-size: calc(16px * var(--mk-font-scale));
 }
@@ -1637,7 +1681,7 @@ onMounted(async () => {
   margin-top: 8px;
   width: 100%;
   padding: 10px 12px;
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
   border-radius: 14px;
   border: 1px solid var(--mk-border);
   background: rgba(31, 182, 170, 0.14);
@@ -1922,7 +1966,7 @@ onMounted(async () => {
   justify-content: space-between;
   gap: 10px;
 
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
   font-size: calc(14px * var(--mk-font-scale));
   font-weight: 1000;
 }
@@ -1995,7 +2039,7 @@ onMounted(async () => {
   justify-content: center;
   gap: 9px;
 
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
   font-size: calc(13px * var(--mk-font-scale));
   font-weight: 1000;
 }
@@ -2055,7 +2099,7 @@ onMounted(async () => {
   margin: 10px 0 14px;
   padding: 12px 16px;
 
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
   font-size: calc(22px * var(--mk-font-scale));
   font-weight: 1000;
   line-height: 1.4;
@@ -2117,7 +2161,7 @@ onMounted(async () => {
 .chapterPageTitle {
   text-align: center;
 
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
   font-size: calc(18px * var(--mk-font-scale));
   font-weight: 1000;
 

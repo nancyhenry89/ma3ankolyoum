@@ -217,7 +217,7 @@
    Header title font
 ========================================================= */
 .menu-title{
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
 }
 
 /* =========================================================
@@ -292,7 +292,7 @@
   width: 100%;
   text-align: center;
 
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
   font-weight: 1000;
   font-size: 15px;
   line-height: 2;
@@ -359,7 +359,7 @@
 .mkMenuLabel{
   font-size: 16px;
   line-height: 1.25;
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
 }
 
 .mkMenuLabel--ar{ text-align: right; }

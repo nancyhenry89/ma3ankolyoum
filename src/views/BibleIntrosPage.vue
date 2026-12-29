@@ -410,7 +410,7 @@ ion-accordion {
     color-mix(in srgb, var(--ion-background-color) 78%, #ffffff 22%);
   --color: var(--ion-text-color);
   font-weight: 1000;
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
 }
 
 .introAccHead ion-label {

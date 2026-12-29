@@ -490,7 +490,7 @@ display:none
 }
 
 .readerEyebrow{
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
   font-size: 12px;
   font-weight: 900;
   color: #587083;
@@ -498,7 +498,7 @@ display:none
 
 .readerSectionTitle{
   margin: 6px 0 0;
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
   font-size: 21px;
   font-weight: 1000;
   line-height: 1.8;
@@ -507,7 +507,7 @@ display:none
 
 .readerChapterTitle{
   margin-top: 4px;
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
   font-size: 13px;
   font-weight: 900;
   color: #476074;
@@ -571,7 +571,7 @@ display:none
 .mkSettingsTitle{
   font-weight: 1000;
   color: var(--mk-text, #0b1f33);
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
   font-size: 16px;
 }
 
@@ -619,7 +619,7 @@ display:none
 .mkLbl{
   font-weight: 1000;
   color: var(--mk-text, #0b1f33);
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
 }
 
 :global(html[data-mk-theme="dark"]) .mkLbl{
@@ -685,7 +685,7 @@ ion-range{
 }
 
 .sectionEyebrow{
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
   font-size: 19px;
   font-weight: 900;
   color: #587083;
@@ -694,7 +694,7 @@ ion-range{
 
 .sectionTitle{
   margin: 0;
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
   font-size: 20px;
   font-weight: 1000;
   color: #0b1f33;
@@ -734,7 +734,7 @@ ion-range{
 .bookContent :deep(h3),
 .bookContent :deep(.book-h2),
 .bookContent :deep(.book-h3){
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif !important;
+  font-family: var(--mk-ui-font) !important;
   line-height: 1.9 !important;
   color: #0b1f33;
 }
@@ -847,14 +847,14 @@ ion-range{
 }
 
 .navSmall{
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
   font-size: 11px;
   font-weight: 900;
   color: #587083;
 }
 
 .navMain{
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
   font-size: 14px;
   font-weight: 1000;
   color: #0b1f33;
@@ -862,7 +862,7 @@ ion-range{
 }
 
 .navSub{
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
   font-size: 11px;
   font-weight: 800;
   color: #587083;

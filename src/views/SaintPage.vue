@@ -23,8 +23,8 @@
   </div>
 
   <!-- Story -->
-  <div class="card bigCard" v-else-if="saintStory">
-    <p class="text alignRight">{{ saintStory }}</p>
+  <div class="card bigCard" v-else-if="saintStoryHtml">
+    <div class="text alignRight" v-html="saintStoryHtml"></div>
   </div>
 
   <!-- Error or No data -->
@@ -51,6 +51,7 @@
     import { onMounted, ref, computed, watch } from 'vue'
     import { useRoute } from 'vue-router'
     import Papa from 'papaparse'
+    import DOMPurify from 'dompurify'
     import { getDailySource } from '@/config/dailySources'
     import { readDayCache, writeDayCache } from '@/utils/dayCache'
     
@@ -74,6 +75,12 @@
     // ===== state =====
     const saintName = ref('')
     const saintStory = ref('')
+    const saintStoryHtml = computed(() => DOMPurify.sanitize(saintStory.value, {
+      ALLOWED_TAGS: ['p', 'br', 'strong', 'b', 'em', 'i', 'u', 'h2', 'h3', 'ul', 'ol', 'li', 'blockquote'],
+      ALLOWED_ATTR: [],
+      ALLOW_DATA_ATTR: false,
+      ALLOW_ARIA_ATTR: false,
+    }).trim())
     const isLoading = ref(true)
     const errorMsg = ref('')
     
@@ -177,7 +184,7 @@
   
   .pageTitle{
     text-align:center;
-    font-family:"Noto Kufi Arabic", system-ui, sans-serif;
+    font-family:var(--mk-ui-font);
     font-size: 15px;
     font-weight: 900;
     margin: 10px 0 14px;
@@ -197,12 +204,17 @@
   .bigCard{ margin: 12px 0;}
   
   .text{
-    font-family:"Noto Kufi Arabic", system-ui, sans-serif;
+    font-family:var(--mk-ui-font);
     font-size: 21px;
     line-height: 2;
     color: var(--mk-text);
-
+    white-space: pre-line;
+    overflow-wrap: anywhere;
   }
+  .text :deep(p) { margin: 0 0 .7em; }
+  .text :deep(:last-child) { margin-block-end: 0; }
+  .text :deep(h2), .text :deep(h3) { margin-block: .5em .25em; font-weight: 750; }
+  .text :deep(blockquote) { margin-inline: 0; padding-inline-start: .75em; border-inline-start: 2px solid var(--mk-accent); }
   .alignRight{ text-align:start; }
   
   .hint{
@@ -231,4 +243,3 @@
 }
 
   </style>
-  

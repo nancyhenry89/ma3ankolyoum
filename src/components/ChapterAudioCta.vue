@@ -156,7 +156,7 @@
     justify-content: space-between;
     gap: 10px;
     text-align: right;
-    font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+    font-family: var(--mk-ui-font);
   
     background:
       radial-gradient(700px 220px at 18% 0%, rgba(31,182,170,0.45), transparent 60%),
@@ -295,7 +295,7 @@
   .mkMiniTitle{
     font-weight: 1000;
     color: var(--mk-text);
-    font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+    font-family: var(--mk-ui-font);
     font-size: 15px;
   }
   

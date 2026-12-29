@@ -289,14 +289,14 @@ onIonViewWillEnter(() => {
   background: rgba(31,182,170,0.10);
   border: 1px solid rgba(31,182,170,0.16);
   color: #476074;
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
   font-size: 12px;
   font-weight: 900;
 }
 
 .tocBookTitle{
   margin: 10px 0 0;
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
   font-size: 22px;
   font-weight: 1000;
   line-height: 1.8;
@@ -350,14 +350,14 @@ onIonViewWillEnter(() => {
 }
 
 .continueEyebrow{
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
   font-size: 11px;
   font-weight: 900;
   color: #587083;
 }
 
 .continueMain{
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
   font-size: 15px;
   font-weight: 1000;
   line-height: 1.8;
@@ -365,7 +365,7 @@ onIonViewWillEnter(() => {
 }
 
 .continueSub{
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
   font-size: 11px;
   font-weight: 800;
   color: #587083;
@@ -406,7 +406,7 @@ onIonViewWillEnter(() => {
 }
 
 .tocSectionTitle{
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
   font-size: 18px;
   font-weight: 1000;
   color: #0b1f33;
@@ -449,7 +449,7 @@ onIonViewWillEnter(() => {
 }
 
 .tocAccTitle{
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
   font-size: 18px;
   font-weight: 1000;
   line-height: 1.9;
@@ -520,7 +520,7 @@ onIonViewWillEnter(() => {
 }
 
 .tocSectionRowTitle{
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
   font-size: 16px;
   font-weight: 1000;
   line-height: 1.8;

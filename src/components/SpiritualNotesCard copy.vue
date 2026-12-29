@@ -470,7 +470,7 @@
     color: var(--mk-text, #f5f7fa);
     box-shadow: 0 14px 34px rgba(0,0,0,0.35);
     backdrop-filter: blur(10px);
-    font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+    font-family: var(--mk-ui-font);
   }
   :global(.home.theme-light) .nrCard{
     background: rgba(255,255,255,0.72);

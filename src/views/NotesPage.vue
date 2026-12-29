@@ -166,7 +166,7 @@
           </div>
   
           <textarea class="ta" :dir="dir" v-model="todayNote" :placeholder="ui.notePlaceholder" />
-          <ion-button v-if="accountsEnabled" fill="clear" :disabled="!todayNote.trim() || sharingNote"
+          <ion-button v-if="showAccountEntry || accountUser" fill="clear" :disabled="!todayNote.trim() || sharingNote"
             @click="shareCurrentNote">{{ isArabic ? 'شارك الملاحظة' : 'Share this note' }}</ion-button>
           <p v-if="shareNoteError" role="status">{{ shareNoteError }}</p>
           <div class="saved" v-if="savedPulse">{{ ui.saved }}</div>
@@ -225,7 +225,7 @@
   </template>
   
   <script setup lang="ts">
-  import { accountsEnabled } from "@/services/accountAuth"
+  import { accountUser, showAccountEntry } from "@/services/accountAuth"
   import { useRouter } from "vue-router"
   const router = useRouter()
 
@@ -741,7 +741,7 @@
     background: rgba(255, 255, 255, 0.86);
     box-shadow: 0 10px 22px rgba(0, 0, 0, 0.06);
     margin-bottom: 12px;
-    font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+    font-family: var(--mk-ui-font);
     overflow: hidden;
   }
   :global(.dark) .card {
@@ -950,7 +950,7 @@
     color: #0b1f33;
     border: 1px solid rgba(0,0,0,0.10);
     box-shadow: 0 18px 48px rgba(0,0,0,0.18);
-    font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+    font-family: var(--mk-ui-font);
   }
   .shotTop{
     display:flex;
@@ -959,7 +959,7 @@
     gap:12px;
     margin-bottom: 14px;
   }
-  .shotTitle{ font-size: 22px; font-weight: 1000; }
+  .shotTitle{ font-size: 24px; font-weight: 1000; }
   .shotDate{
     font-size: 14px;
     font-weight: 900;
@@ -979,8 +979,8 @@
     border: 1px solid rgba(0,0,0,0.08);
     background: rgba(0,0,0,0.02);
   }
-  .shotBoxTitle{ font-weight: 1000; margin-bottom: 10px; }
-  .shotRow{ display:flex; justify-content:space-between; gap:10px; padding: 6px 0; }
+  .shotBoxTitle{ font-size: 18px; font-weight: 1000; margin-bottom: 10px; }
+  .shotRow{ display:flex; justify-content:space-between; gap:10px; padding: 6px 0; font-size: 17px; }
   .shotBox--morn{ background: linear-gradient(135deg, rgba(110, 231, 183, 0.22), rgba(255,255,255,0.9)); }
   .shotBox--bible{ background: linear-gradient(135deg, rgba(59, 130, 246, 0.18), rgba(255,255,255,0.9)); }
   .shotBox--sleep{ background: linear-gradient(135deg, rgba(244, 114, 182, 0.16), rgba(255,255,255,0.9)); }
@@ -1003,7 +1003,7 @@
   background: var(--mk-card);
   box-shadow: var(--mk-shadow);
   margin-bottom: 12px;
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
   overflow: hidden;
   color: var(--mk-text);
 }
@@ -1175,4 +1175,3 @@
 /* ShareShot stays white (good for sharing) - keep as is */
 
   </style>
-  

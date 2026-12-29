@@ -59,19 +59,17 @@
   <ion-label>{{ isArabic ? 'كتب' : 'Books' }}</ion-label>
 </ion-tab-button>
 
-          <!-- ✅ Settings (outside More) -->
           <ion-tab-button
-            tab="settings"
-            class="mkTabBtn"
-            href="#"
-            @click.prevent="openSettings"
-            :class="{ mkSelected: activeTab === 'settings' }"
+            tab="noor-alalam"
+            class="mkTabBtn noor-tab"
+            href="/tabs/noor-alalam"
+            :class="{ mkSelected: activeTab === 'noor' }"
           >
-            <ion-icon :icon="settingsOutline" />
-            <ion-label>{{ isArabic ? 'الإعدادات' : 'Settings' }}</ion-label>
+            <ion-icon :icon="tvOutline" />
+            <ion-label>{{ isArabic ? 'نور العالم' : 'Noor Al Alam' }}</ion-label>
           </ion-tab-button>
   
-          <!-- More (Noor moved inside) -->
+          <!-- More -->
           <ion-tab-button
             tab="more"
             class="mkTabBtn"
@@ -112,7 +110,6 @@
     tvOutline,
     ellipsisHorizontalOutline,
     chatbubbleEllipsesOutline,
-    settingsOutline,
     informationCircleOutline,
     libraryOutline,
     albumsOutline,
@@ -167,15 +164,9 @@
     showMore.value = true
   }
   
-  // ✅ Settings modal via query
-  function openSettings() {
-    router.push({ path: route.path, query: { ...route.query, modal: 'settings' } })
-  }
-  
   // ✅ active tab (stable + fixes bible prefix problem)
-  const activeTab = computed<'home'|'bible'|'intros'|'stories'|'books'|'settings'|'more'>(() => {
+  const activeTab = computed<'home'|'bible'|'intros'|'stories'|'books'|'noor'|'more'>(() => {
     if (showMore.value) return 'more'
-  if (route.query.modal === 'settings') return 'settings'
 
   const p = route.path || ''
 
@@ -183,6 +174,7 @@
   if (p === '/tabs/bible-intros' || p.startsWith('/tabs/bible-intros/')) return 'intros'
   if (p === '/tabs/bible-stories' || p.startsWith('/tabs/bible-stories/')) return 'stories'
   if (p === '/tabs/books' || p.startsWith('/tabs/books/')) return 'books'
+  if (p === '/tabs/noor-alalam' || p.startsWith('/tabs/noor-alalam/')) return 'noor'
 if (p.startsWith('/book/')) return 'books' // ✅ so reader pages still highlight Books tab
 
   // ✅ Bible root + chapter pages
@@ -192,7 +184,7 @@ if (p.startsWith('/book/')) return 'books' // ✅ so reader pages still highligh
 })
 
   
-  // ActionSheet buttons (✅ Noor moved here)
+  // ActionSheet buttons
   const moreButtons = computed(() => {
     const go = (path: string) => router.push(path)
     const openModal = (modal: 'about') => {
@@ -200,11 +192,6 @@ if (p.startsWith('/book/')) return 'books' // ✅ so reader pages still highligh
     }
   
     return [
-      {
-        text: isArabic.value ? 'نور العالم' : 'Noor Al Alam',
-        icon: tvOutline,
-        handler: () => go('/noor-alalam'),
-      },
       {
         text: isArabic.value ? 'كلمات قبطية' : 'Coptic words',
         icon: chatbubbleEllipsesOutline,
@@ -320,6 +307,11 @@ if (p.startsWith('/book/')) return 'books' // ✅ so reader pages still highligh
     transform: none !important;
     opacity: 1 !important;
   }
+  .mkTabBar :deep(.noor-tab ion-label) {
+    max-width: 100%;
+    text-align: center;
+    white-space: normal !important;
+  }
   
   /* =========================
      ✅ Disable Ionic automatic "tab-selected" coloring
@@ -360,4 +352,3 @@ if (p.startsWith('/book/')) return 'books' // ✅ so reader pages still highligh
     border-top: 1px solid var(--mk-border);
   }
   </style>
-  

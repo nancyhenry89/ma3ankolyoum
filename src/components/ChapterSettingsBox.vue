@@ -81,6 +81,7 @@
   function normalizeFontValue(v: any) {
     return String(v || "")
       .trim()
+      .replace(/Noto Kufi Arabic/gi, "Noto Sans Arabic")
       .replace(/\s+/g, " ")     // collapse spaces
       .replace(/,\s+/g, ", ")   // normalize comma spacing
   }
@@ -93,7 +94,7 @@
     { label: "Scheherazade New", value: `"Scheherazade New", serif` },
     { label: "Amiri", value: `"Amiri", serif` },
     { label: "Noto Naskh Arabic", value: `"Noto Naskh Arabic", system-ui, sans-serif` },
-    { label: "Noto Kufi Arabic", value: `"Noto Kufi Arabic", system-ui, sans-serif` },
+    { label: "Noto Sans Arabic", value: `"Noto Sans Arabic", system-ui, sans-serif` },
   ].map(f => ({ ...f, value: normalizeFontValue(f.value) }))
   
   const resolvedFonts = computed(() => {
@@ -230,7 +231,7 @@
   .mkSettingsTitle{
     font-weight: 1000;
     color: var(--mk-text, #0b1f33);
-    font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+    font-family: var(--mk-ui-font);
     font-size: 16px;
   }
   
@@ -276,7 +277,7 @@
   .mkLbl{
     font-weight: 1000;
     color: var(--mk-text, #0b1f33);
-    font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+    font-family: var(--mk-ui-font);
   }
   :global(html[data-mk-theme="dark"]) .mkLbl{
     color: var(--mk-text, var(--mk-text-local));
@@ -363,7 +364,7 @@
   .mkSelect :deep(.select-text){
     font-weight: 900;
     color: #0b1f33;
-    font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+    font-family: var(--mk-ui-font);
   }
   .mkSelect :deep(.select-icon){
     color: #0b1f33;
@@ -376,4 +377,3 @@
     opacity: 1 !important;
   }
   </style>
-  

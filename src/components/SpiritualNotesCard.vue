@@ -213,17 +213,15 @@
         </button>
       </div>
 
-      <div v-if="activeHabits.length" class="nrHabitList">
-        <div v-for="habit in activeHabits" :key="habit.key" class="nrPersonalHabit">
-          <button class="nrHabitCheck" type="button" :aria-pressed="customHabitDone(habit.key)"
+      <div v-if="activeHabits.length" class="nrGrid3">
+        <div v-for="habit in activeHabits" :key="habit.key" class="nrBtnWrap nrCustomHabit">
+          <button class="nrBtn" type="button" :class="{ on: customHabitDone(habit.key) }"
+            :aria-label="habit.label" :aria-pressed="customHabitDone(habit.key)"
             :disabled="pendingHabits.has(habit.key)" @click="toggle(habit.key)">
-            <span class="nrHabitMark" aria-hidden="true">{{ customHabitDone(habit.key) ? '✓' : '' }}</span>
-            <span>
-              <strong>{{ habit.label }}</strong>
-
-            </span>
+            <span class="nrBtnIcon" aria-hidden="true">♰</span>
+            <span class="nrBtnText">{{ habit.label }}</span>
           </button>
-          <button class="nrHabitMore" type="button"
+          <button class="nrHabitMenu" type="button"
             :aria-label="isArabic ? 'تعديل ' + habit.label : 'Edit ' + habit.label"
             @click="openHabitEditor(habit)">⋯</button>
         </div>
@@ -294,7 +292,7 @@
 
       <textarea class="nrTextarea" :value="todayNote" @input="onTodayNoteInput" :placeholder="ui.notePlaceholder" />
       <div class="nrSaved" v-if="savedPulse">{{ ui.saved }}</div>
-      <ion-button v-if="accountsEnabled" fill="clear" size="small" :disabled="!todayNote.trim() || sharingNote"
+      <ion-button v-if="showAccountEntry || accountUser" fill="clear" size="small" :disabled="!todayNote.trim() || sharingNote"
         @click="shareNote">{{ isArabic ? 'شارك الملاحظة' : 'Share this note' }}</ion-button>
       <p v-if="shareNoteError" role="alert">{{ shareNoteError }}</p>
     </div>
@@ -324,7 +322,7 @@
 import { IonAlert, IonButton, IonButtons, IonContent, IonHeader, IonModal, IonPopover, IonTitle, IonToolbar } from "@ionic/vue";
 import { computed, onMounted, onBeforeUnmount, ref, watch } from "vue";
 import { useRouter, useRoute } from "vue-router";
-import { accountsEnabled } from "@/services/accountAuth";
+import { accountUser, showAccountEntry } from "@/services/accountAuth";
 
 import {
   getHabitDays,
@@ -869,16 +867,11 @@ function openHabitPopover(ev: any, key: Keys) {
   display: inline-flex; align-items: center; gap: 5px; padding: 8px 12px; border-radius: 10px;
   background: var(--mk-accent, #18736c); color: #132529; font: inherit; font-weight: 750;
 }
-.nrHabitList, .nrHabitForm { display: grid; gap: 8px; }
+.nrHabitForm { display: grid; gap: 8px; }
 .nrPersonalHabit {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   border: 1px solid var(--mk-border, #d1dddd); border-radius: 12px; padding: 6px 8px;
 }
-.nrHabitCheck { display: flex; align-items: center; gap: 10px; flex: 1; text-align: start; background: transparent; color: inherit; font: inherit; }
-.nrHabitCheck strong, .nrHabitCheck small { display: block; overflow-wrap: anywhere; }
-.nrHabitCheck small { opacity: .8; }
-.nrHabitMark { display: grid; place-items: center; border: 1px solid var(--mk-accent, #18736c); border-radius: 50%; width: 25px; height: 25px; flex: 0 0 25px; }
-.nrHabitCheck[aria-pressed="true"] .nrHabitMark { background: var(--mk-accent, #18736c); color: #132529; }
 .nrHabitForm label { display: grid; gap: 6px; }
 .nrHabitForm input {
   width: 100%; padding: 10px 12px; color: var(--ion-text-color); background: var(--ion-background-color);
@@ -930,7 +923,7 @@ function openHabitPopover(ev: any, key: Keys) {
       0 0 0 2px rgba(40,214,204,0.06);
   
     backdrop-filter: blur(10px);
-    font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+    font-family: var(--mk-ui-font);
   }
   .today-note{display: none;}
   :global(.home.theme-light) .nrCard{
@@ -982,7 +975,7 @@ function openHabitPopover(ev: any, key: Keys) {
       inset 0 0 0 1px rgba(255,255,255,0.35);
   
     transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
-    font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+    font-family: var(--mk-ui-font);
   }
   :global(.home.theme-dark) .nrDetailsBtn{
     color: #eafffd;
@@ -1149,6 +1142,24 @@ function openHabitPopover(ev: any, key: Keys) {
     border-color: rgba(40,214,204,0.40);
   }
   .nrBtn.on .nrBtnIcon{ opacity: 1; }
+
+  .nrCustomHabit .nrBtn {
+    height: auto;
+    min-height: 42px;
+    padding: 8px 34px;
+  }
+  .nrCustomHabit .nrBtnText { overflow-wrap: anywhere; }
+  .nrHabitMenu {
+    position: absolute;
+    inset-inline-end: 4px;
+    inset-block: 0;
+    width: 32px;
+    border-radius: 12px;
+    color: inherit;
+    background: transparent;
+    font: 700 1.25rem/1 system-ui, sans-serif;
+  }
+  .nrHabitMenu:hover { background: rgba(128, 128, 128, .14); }
   
   /* =========================
      Weekly/Monthly layout
@@ -1344,5 +1355,3 @@ function openHabitPopover(ev: any, key: Keys) {
 
   }
   </style>
-  
-  

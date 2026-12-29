@@ -35,8 +35,8 @@ async function fetchRows(url: string, defaultLanguage: string) {
   return data.map(row => ({
     bookKey: (row.bookkey ?? '').trim().toLowerCase(),
     chapter: Number(row.chapter),
-    fromVerse: Number(row.fromverse),
-    toVerse: Number(row.toverse),
+    fromVerse: row.fromverse?.trim() ? Number(row.fromverse) : NaN,
+    toVerse: row.toverse?.trim() ? Number(row.toverse) : NaN,
     tafsir: (row.tafsir ?? '').trim(),
     language: bibleRowLanguage(row.language ?? row.lang, defaultLanguage),
     verse_num: row.verse_num?.trim() ? Number(row.verse_num) : undefined,
@@ -44,7 +44,7 @@ async function fetchRows(url: string, defaultLanguage: string) {
     type: row.type?.trim().toLowerCase(),
     image: row.image?.trim(),
   })).filter(row => row.bookKey && Number.isInteger(row.chapter) && row.chapter > 0
-    && Number.isInteger(row.fromVerse) && row.fromVerse > 0
+    && Number.isInteger(row.fromVerse) && row.fromVerse >= 0
     && Number.isInteger(row.toVerse) && row.toVerse >= row.fromVerse)
 }
 

@@ -718,7 +718,7 @@ async function toggleVerse(verse: LiturgyVerse) {
 }
 
 .tafsir {
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
   font-size: 1.375rem;
   margin-block-end: 0.5rem;
   padding: 0.75rem;

@@ -1,3 +1,7 @@
+:root {
+  --mk-ui-font: "Noto Sans Arabic", system-ui, sans-serif;
+}
+
 @font-face {
   font-family: "coptic";
   src: url("/fonts/coptic.ttf") format("truetype");

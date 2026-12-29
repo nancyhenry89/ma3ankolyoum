@@ -258,7 +258,7 @@
     font-weight: 1000;
     font-size: 15px;
     line-height: 1.25;
-    font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+    font-family: var(--mk-ui-font);
   }
   
   .seriesMeta{

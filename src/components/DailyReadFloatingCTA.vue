@@ -1665,7 +1665,7 @@ const wrapStyle = computed(() => {
   }
   [lang="en"] .drfText {
     font-size: 15px;
-    font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+    font-family: var(--mk-ui-font);
 }
 .drfFab {
   touch-action: none;

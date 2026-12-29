@@ -24,12 +24,16 @@
         <div class="bg"></div>
 
         <div class="wrap">
-          <div class="home-entry-tools mkNoCapture" :class="{ 'accounts-available': accountsEnabled }" dir="rtl">
+          <div class="home-entry-tools mkNoCapture" dir="rtl">
             <ion-button class="langBtn" fill="clear" size="small" :title="isArabic ? 'English' : 'العربية'"
               :aria-label="isArabic ? 'تغيير اللغة' : 'Change language'" @click="setLang(isArabic ? 'en' : 'ar')">
               <span class="langFlag">{{ isArabic ? '🇬🇧' : '🇪🇬' }}</span>
             </ion-button>
-            <ion-button v-if="accountsEnabled" class="home-account-btn"
+            <ion-button class="settingsBtn" fill="clear" size="small" :title="ui.settings"
+              :aria-label="ui.settings" @click="openSettings">
+              <IonIcon :icon="settingsOutline" aria-hidden="true" />
+            </ion-button>
+            <ion-button v-if="showAccountEntry" class="home-account-btn"
               size="small" :dir="pageDir" router-link="/tabs/account">
               <IonIcon slot="start" :icon="personCircleOutline" aria-hidden="true" />
               {{ accountUser ? (isArabic ? 'حسابي' : 'My account') : (isArabic ? 'تسجيل الدخول' : 'Sign in') }}
@@ -468,16 +472,15 @@
             <div class="skeleton-line short"></div>
           </div>
 
-          <button v-if="is2027Home" class="agpeya-audio-row mkNoCapture" type="button" @click="openAgbiaAudio">
-            <IonIcon :icon="volumeHighOutline" />
-            <span>{{ ui.agpeyaAudio }}</span>
-            <span class="agpeya-audio-arrow" aria-hidden="true">{{ isArabic ? '←' : '→' }}</span>
+          <button v-if="is2027Home && isArabic" class="agpeya-audio-row mkNoCapture" type="button" @click="openAgbiaAudio">
+            <span class="agpeya-audio-label"><IonIcon :icon="volumeHighOutline" aria-hidden="true" />{{ ui.agpeyaAudio }}</span>
+            <span class="agpeya-audio-arrow" aria-hidden="true">←</span>
           </button>
 
           <!-- =========================
                BIBLE + AGPEYA
           ========================== -->
-          <div class="row" v-if="!isLoading && !noData">
+          <div class="row" :class="{ 'single-reading': !isArabic && !is2027Home }" v-if="!isLoading && !noData">
             <!-- Bible card -->
             <button
               class="mini-card mini-click"
@@ -516,15 +519,18 @@
               </p>
             </button>
 
-            <div v-if="is2027Home" class="mini-card">
-              <div class="mini-head">{{ ui.liturgy }}</div>
-              <blockquote v-if="liturgyQuote" class="mini-body daily-quote">{{ liturgyQuote }}</blockquote>
+            <div v-if="is2027Home" class="mini-card liturgy-quote">
+              <div class="liturgy-quote-title">{{ ui.liturgy }}</div>
+              <figure v-if="liturgyQuote">
+                <span class="liturgy-quote-mark" aria-hidden="true">“</span>
+                <blockquote class="mini-body daily-quote">{{ liturgyQuote }}</blockquote>
+                <figcaption v-if="liturgyQuoteAuthor">{{ liturgyQuoteAuthor }}</figcaption>
+              </figure>
               <p v-else class="mini-body emptyMsg">{{ ui.noLiturgyQuote }}</p>
-              <div v-if="liturgyQuote && liturgyQuoteAuthor" class="mini-author">{{ liturgyQuoteAuthor }}</div>
             </div>
 
             <!-- Agpeya card -->
-            <div v-else class="mini-card">
+            <div v-else-if="isArabic" class="mini-card">
               <div class="mini-head mini-head-row">
                 <span>{{ ui.agbia }}</span>
 
@@ -553,13 +559,13 @@
             </div>
           </div>
 
-          <div class="row" v-else-if="isLoading">
+          <div class="row" :class="{ 'single-reading': !isArabic && !is2027Home }" v-else-if="isLoading">
             <div class="mini-card">
               <div class="mini-head skeleton" style="height: 44px; width: 100%"></div>
               <div class="skeleton-line"></div>
               <div class="skeleton-line short"></div>
             </div>
-            <div class="mini-card">
+            <div v-if="isArabic || is2027Home" class="mini-card">
               <div class="mini-head skeleton" style="height: 44px; width: 100%"></div>
               <div class="skeleton-line"></div>
               <div class="skeleton-line short"></div>
@@ -688,7 +694,7 @@
                 <p>{{ previewLabel || bibleLabel }} · {{ previewTitle }}</p>
                 <ul v-if="previewSections.length"><li v-for="(item, index) in previewSections" :key="index">{{ item }}</li></ul>
               </section>
-              <section v-if="is2027Home ? liturgyQuote : agbia">
+              <section v-if="is2027Home ? liturgyQuote : isArabic && agbia">
                 <h2>{{ is2027Home ? ui.liturgy : ui.agbia }}</h2>
                 <p>{{ is2027Home ? liturgyQuote : agbia }}</p>
                 <p>{{ is2027Home ? liturgyQuoteAuthor : agbia_author }}</p>
@@ -752,7 +758,7 @@
       </ion-modal>
 
       <!-- Settings Modal -->
-      <ion-modal :is-open="showSettings" @didDismiss="closeSettings()">
+      <ion-modal :is-open="showSettings" :dir="pageDir" @didDismiss="closeSettings()">
         <ion-header>
           <ion-toolbar>
             <ion-title>{{ ui.settings }}</ion-title>
@@ -902,7 +908,7 @@ import {
 } from '@ionic/vue'
 import DailyContentImage from '@/components/DailyContentImage.vue'
 import { englishBookName } from '@/services/englishBible'
-import { accountUser, accountsEnabled } from '@/services/accountAuth'
+import { accountUser, showAccountEntry } from '@/services/accountAuth'
 import { getBibleChapter } from '@/services/bibleOffline'
 import { HOME_HELP_VIDEOS } from '@/config/homeHelp'
 import { DAILY_SOURCES, getDailySource } from '@/config/dailySources'
@@ -928,7 +934,7 @@ import { useIonRouter } from '@ionic/vue'
 
 import CopticSection from '@/components/CopticSection.vue'
 
-import { shareOutline, volumeHighOutline, bookOutline, shareSocial, informationCircleOutline, personCircleOutline } from 'ionicons/icons'
+import { shareOutline, volumeHighOutline, bookOutline, shareSocial, informationCircleOutline, personCircleOutline, settingsOutline } from 'ionicons/icons'
 import { readDayCache, writeDayCache } from '@/utils/dayCache'
 import { scheduleDailyReminder, disableDailyReminder, sendTestReminder } from '@/services/reminder'
 
@@ -1153,11 +1159,15 @@ watch(
 )
 
 
+function openSettings() {
+  router.push({ query: { ...route.query, modal: 'settings' } })
+}
+
 function closeSettings() {
   showSettings.value = false
-  const q = { ...route.query }
-  delete (q as any).modal
-  router.replace({ query: q })
+  if (route.query.modal !== 'settings') return
+  const { modal, ...query } = route.query
+  router.replace({ query })
 }
 function syncLangFromStorage() {
   const v = (localStorage.getItem('mk_lang') as any) === 'en' ? 'en' : 'ar'
@@ -1319,6 +1329,7 @@ async function shareSectionImage(kind: ShareKind) {
         backgroundColor: '#ffffff',
         useCORS: true,
         scale: Math.min(3, window.devicePixelRatio * 2),
+        ignoreElements: element => element.tagName === 'IMG',
       })
 
       const blob: Blob | null = await new Promise(resolve =>
@@ -1361,6 +1372,7 @@ async function shareSectionImage(kind: ShareKind) {
       backgroundColor: '#ffffff',
       useCORS: true,
       scale: Math.min(3, window.devicePixelRatio * 2),
+      ignoreElements: element => element.tagName === 'IMG',
       scrollX: 0,
       scrollY: 0,
     })
@@ -1768,7 +1780,7 @@ async function shareAsText() {
     if (liturgyQuoteAuthor.value) lines.push(liturgyQuoteAuthor.value)
   }
 
-  if (!is2027Home.value && agbia.value) {
+  if (!is2027Home.value && isArabic.value && agbia.value) {
     lines.push('\nالأجبية:')
     lines.push(agbia.value)
     if (agbia_author.value) lines.push(`(${agbia_author.value})`)
@@ -2443,7 +2455,7 @@ onMounted(async () => {
   padding: 28px;
   background: #f1f5f4;
   color: #142427;
-  font: 650 25px/1.55 system-ui, 'Noto Naskh Arabic', sans-serif;
+  font: 650 28px/1.55 system-ui, 'Noto Naskh Arabic', sans-serif;
 }
 .day-export[lang="ar"] { font-family: 'Noto Naskh Arabic', system-ui, sans-serif; }
 .day-export header {
@@ -2457,8 +2469,8 @@ onMounted(async () => {
   background: #183c3e;
   color: white;
 }
-.day-export-heading strong { font-size: 24px; font-weight: 750; color: #c8ede8; }
-.day-export h1 { font-size: 37px; font-weight: 850; line-height: 1.2; }
+.day-export-heading strong { font-size: 26px; font-weight: 750; color: #c8ede8; }
+.day-export h1 { font-size: 40px; font-weight: 850; line-height: 1.2; }
 .day-export-meta {
   display: flex;
   align-items: center;
@@ -2466,7 +2478,7 @@ onMounted(async () => {
   gap: 12px;
   border-inline-start: 2px solid #6b9c98;
   padding-inline-start: 18px;
-  font-size: 21px;
+  font-size: 23px;
   font-weight: 750;
   line-height: 1.4;
 }
@@ -2475,27 +2487,31 @@ onMounted(async () => {
 .day-export p { white-space: pre-line; }
 .day-export-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
 .day-export section { padding: 17px 20px; margin-bottom: 13px; border-radius: 14px; background: white; overflow-wrap: anywhere; }
-.day-export h2 { margin-bottom: 8px; font-size: 28px; font-weight: 850; color: #135853; }
+.day-export h2 { margin-bottom: 8px; font-size: 31px; font-weight: 850; color: #135853; }
 .day-export footer { text-align: center; color: #385653; font-size: 18px; }
 .home-info { --color: var(--mk-accent); margin-block: 0 2px; }
+.row.single-reading { grid-template-columns: minmax(0, 1fr); }
 .agpeya-audio-row {
-  display: flex;
-  align-items: center;
-  gap: 9px;
+  position: relative;
+  display: grid;
+  place-items: center;
   width: 100%;
   margin-block: 8px;
-  padding: 9px 14px;
-  border: 1px solid var(--mk-border);
-  border-radius: 12px;
-  background: var(--mk-card);
-  color: var(--mk-text);
-  font: inherit;
-  font-weight: 700;
+  min-height: 54px;
+  padding: 10px 42px;
+  border: 1px solid #376171;
+  border-radius: 16px;
+  background: linear-gradient(120deg, #152a45 15%, #16494f);
+  box-shadow: 0 8px 20px #0c2d4830;
+  color: #f4fffd;
+  font: 750 1rem/1.5 var(--mk-ui-font);
   cursor: pointer;
 }
-.agpeya-audio-row ion-icon, .agpeya-audio-arrow { color: var(--mk-accent); }
-.agpeya-audio-arrow { margin-inline-start: auto; }
-.daily-quote { margin-inline: 0; white-space: pre-line; }
+.agpeya-audio-label { display: inline-flex; align-items: center; justify-content: center; gap: 9px; }
+.agpeya-audio-row ion-icon, .agpeya-audio-arrow { color: #9fe7db; font-size: 1.15rem; }
+.agpeya-audio-arrow { position: absolute; inset-inline-end: 16px; top: 50%; transform: translateY(-50%); }
+.agpeya-audio-row:hover { background: linear-gradient(120deg, #1a3553 15%, #1b5559); }
+.agpeya-audio-row:focus-visible { outline: 2px solid var(--mk-accent); outline-offset: 3px; }
 .help-links li { margin-block: 12px; }
 
   /* =========================================================
@@ -2653,7 +2669,7 @@ onMounted(async () => {
   .brand,
   .title,
   .mini-head {
-    font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+    font-family: var(--mk-ui-font);
   }
   
   .brand {
@@ -2686,7 +2702,7 @@ onMounted(async () => {
     text-decoration: underline;
     opacity: 0.9;
     color: var(--mk-text);
-    font-family:"Noto Kufi Arabic", system-ui, sans-serif;
+    font-family:var(--mk-ui-font);
   }
   
   /* =========================================================
@@ -2699,7 +2715,7 @@ onMounted(async () => {
     font-size: 18px;
     font-weight: 900;
     cursor: pointer;
-    font-family:"Noto Kufi Arabic", system-ui, sans-serif;
+    font-family:var(--mk-ui-font);
         background: var(--mk-clickable-grad);
     color: #ffffff;
     border: 1px solid rgba(255,255,255,0.16);
@@ -2748,7 +2764,7 @@ onMounted(async () => {
 }
 .todayBtn {
   position: relative;
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
 
   height: 36px;
   padding: 0 14px 0 28px;
@@ -2802,7 +2818,7 @@ onMounted(async () => {
   }
 }
 .dateArrow {
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
 
   border: 1px solid rgba(40, 214, 204, 0.22);
   border-radius: 999px;
@@ -2891,7 +2907,7 @@ onMounted(async () => {
   font-size: 15px;
   font-weight: 800;
   text-align: center;
-  font-family:"Noto Kufi Arabic", system-ui, sans-serif;
+  font-family:var(--mk-ui-font);
     background: linear-gradient(135deg, #ffd166, #fff1c1);
   color: #3a2c00;
   box-shadow: var(--mk-shadow);
@@ -2901,18 +2917,9 @@ onMounted(async () => {
   color: #1a1400;
 }
 .home-entry-tools {
-  position: absolute;
-  top: calc(env(safe-area-inset-top) + 18px);
-  right: 16px;
-  z-index: 4;
   display: flex;
   align-items: center;
   gap: 8px;
-}
-.home-entry-tools.accounts-available {
-  position: relative;
-  top: auto;
-  right: auto;
   margin-bottom: 10px;
 }
 .home-entry-tools ion-button {
@@ -2920,7 +2927,7 @@ onMounted(async () => {
   margin: 0;
   --border-radius: 12px;
 }
-.langBtn {
+.langBtn, .settingsBtn {
   --background: var(--mk-card);
   --color: var(--mk-text);
   --border-color: var(--mk-border);
@@ -2930,6 +2937,7 @@ onMounted(async () => {
   --padding-end: 10px;
 }
 .langFlag { font-size: 22px; line-height: 1; }
+.settingsBtn ion-icon { font-size: 1.15rem; }
 .home-account-btn {
   --background: linear-gradient(110deg, #176773, #354e92);
   --background-hover: #285d84;
@@ -2970,7 +2978,7 @@ onMounted(async () => {
   .card {
     padding: 20px 18px;
     margin: 12px 0;
-    font-family:"Noto Kufi Arabic", system-ui, sans-serif;  }
+    font-family:var(--mk-ui-font);  }
   
   .text {
     line-height: 2;
@@ -3138,7 +3146,7 @@ onMounted(async () => {
     margin-bottom: 12px;
     width: 90%;
     margin-inline: auto;
-    font-family:"Noto Kufi Arabic", system-ui, sans-serif;
+    font-family:var(--mk-ui-font);
   }
   
   /* chapter title line */
@@ -3148,7 +3156,7 @@ onMounted(async () => {
     font-weight: 900;
     line-height: 1.35;
     margin-top: 2px;
-    font-family:"Noto Kufi Arabic", system-ui, sans-serif;
+    font-family:var(--mk-ui-font);
   }
   .disabledCard {
   opacity: 0.7;
@@ -3164,7 +3172,7 @@ onMounted(async () => {
     font-size: 15px;
     line-height: 1.85;
     color: var(--mk-text);
-    font-family:"Noto Kufi Arabic", system-ui, sans-serif;  }
+    font-family:var(--mk-ui-font);  }
   
   .mini-list li{
     position: relative;
@@ -3188,13 +3196,44 @@ onMounted(async () => {
     margin-top: 10px;
     color: var(--mk-text);
     padding:10px;
-    font-family:"Noto Kufi Arabic", system-ui, sans-serif;  }
+    font-family:var(--mk-ui-font);  }
   .mini-author {
     margin-top: 8px;
     font-weight: 900;
     color: var(--mk-danger);
     font-family: "Amiri", "Noto Naskh Arabic", serif;
     font-size:20px
+  }
+
+  .home .mini-card.liturgy-quote {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    padding-inline: 8px;
+  }
+  .liturgy-quote-title {
+    color: var(--mk-text);
+    font: 800 calc(18px * var(--mk-fontScale))/1.4 var(--mk-ui-font);
+  }
+  .liturgy-quote figure { margin: 6px 0 0; }
+  .liturgy-quote-mark {
+    display: block;
+    height: 1.75rem;
+    color: var(--mk-accent);
+    font: 700 3rem/1 Georgia, serif;
+  }
+  .home .daily-quote {
+    margin: 0;
+    padding: 0;
+    text-align: center;
+    white-space: pre-line;
+    font-weight: 500;
+  }
+  .liturgy-quote figcaption {
+    margin-top: 9px;
+    color: var(--mk-text);
+    font: 650 .875rem/1.6 var(--mk-ui-font);
+    opacity: .72;
   }
   
 .text.alignRight {
@@ -3239,7 +3278,7 @@ onMounted(async () => {
     font-size: 20px;
     display: inline-block;
     margin-bottom: 12px;
-    font-family:"Noto Kufi Arabic", system-ui, sans-serif;
+    font-family:var(--mk-ui-font);
 
   }
   .training-pill{
@@ -3261,7 +3300,7 @@ onMounted(async () => {
     display: inline-block;
     text-align: center;
     width:100%;
-    font-family:"Noto Kufi Arabic", system-ui, sans-serif;
+    font-family:var(--mk-ui-font);
 
   }
   .training-text{
@@ -3270,7 +3309,7 @@ onMounted(async () => {
     font-weight: 900;
     color: #0b1f33;
     text-align:center;
-    font-family:"Noto Kufi Arabic", system-ui, sans-serif;  }
+    font-family:var(--mk-ui-font);  }
   
   /* Dark mode for training */
 
@@ -3414,7 +3453,7 @@ onMounted(async () => {
 }
 
 .storesTitle{
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
   font-size: 18px;
   font-weight: 900;
   margin-bottom: 10px;
@@ -3618,6 +3657,9 @@ onMounted(async () => {
 .capture.home.mk-capturing .mkNoCapture{
   display: none !important;
 }
+.home.mk-capturing .shareable .text { font-size: calc(24px * var(--mk-fontScale)); }
+.home.mk-capturing .shareable .verse-text { font-size: calc(26px * var(--mk-fontScale)); }
+.home.mk-capturing .shareable .training-text { font-size: calc(22px * var(--mk-fontScale)); }
 
 /* ============================
    EN overrides (MUST be last)
@@ -3709,7 +3751,7 @@ onMounted(async () => {
     rgba(255,255,255,0.70);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
   color: var(--mk-text);
   font-weight: 1000;
   box-shadow:
@@ -3864,7 +3906,7 @@ onMounted(async () => {
   color: #0b1f33;
   border: 1px solid rgba(0,0,0,0.10);
   box-shadow: 0 18px 48px rgba(0,0,0,0.18);
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
 }
 
 .shotTop{
@@ -3874,7 +3916,7 @@ onMounted(async () => {
   gap:12px;
   margin-bottom: 14px;
 }
-.shotTitle{ font-size: 20px; font-weight: 1000; }
+.shotTitle{ font-size: 22px; font-weight: 1000; }
 .shotDate{
   font-size: 13px;
   font-weight: 900;
@@ -3884,15 +3926,16 @@ onMounted(async () => {
   border: 1px solid rgba(0,0,0,0.08);
 }
 
+.shotBody .md { font-size: 22px; }
 .shotHeading{
   font-weight: 1000;
   margin: 6px 0 10px;
-  font-size: 18px;
+  font-size: 20px;
 }
 
 .shotVerse{
   font-family: "Amiri", serif;
-  font-size: 28px;
+  font-size: 30px;
   line-height: 1.9;
   font-weight: 700;
   text-align: center;
@@ -3904,7 +3947,7 @@ onMounted(async () => {
 }
 
 .shotTraining{
-  font-size: 22px;
+  font-size: 24px;
   font-weight: 900;
   line-height: 1.9;
 }
@@ -3990,7 +4033,7 @@ onMounted(async () => {
 .mkMiniTitle{
   font-weight: 1000;
   color: var(--mk-text);
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
   font-size: 15px;
 }
 
@@ -4064,4 +4107,3 @@ onMounted(async () => {
   transform: scale(0.97);
 }
   </style>
-  

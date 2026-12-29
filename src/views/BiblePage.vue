@@ -351,7 +351,7 @@ function onGroupChange(ev: any) {
   --mk-grey-2: rgba(11,43,64,0.12);
   --mk-grey-text: rgba(11,43,64,0.58);
 
-  font-family:"Noto Naskh Arabic","Noto Kufi Arabic",system-ui,sans-serif;
+  font-family:"Noto Naskh Arabic","Noto Sans Arabic",system-ui,sans-serif;
   color: var(--mk-text);
 
   /* background */

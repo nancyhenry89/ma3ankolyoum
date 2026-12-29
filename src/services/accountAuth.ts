@@ -12,6 +12,7 @@ import { activateProfile, setSyncPaused, startAccountSync, syncAccount } from '@
 export type LoginProvider = 'google' | 'apple'
 export const accountUser = shallowRef<User | null>(null)
 export const accountsEnabled = import.meta.env.VITE_ENABLE_ACCOUNTS === 'true'
+export const showAccountEntry = accountsEnabled && import.meta.env.VITE_SHOW_ACCOUNT_ENTRY === 'true'
 
 export function verifiedAccount(user: User | null) {
   return !!user && !user.isAnonymous && !!user.email && user.emailVerified

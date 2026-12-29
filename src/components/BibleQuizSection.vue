@@ -698,7 +698,7 @@ onBeforeUnmount(() => {
 }
 
 .bqWrap *{
-  font-family:"Noto Kufi Arabic", system-ui, sans-serif;
+  font-family:var(--mk-ui-font);
 }
 
 /* ===== Static Aura Background (NO animation) ===== */

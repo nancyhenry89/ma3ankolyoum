@@ -50,13 +50,13 @@
 
       <!-- Bottom list -->
       <ion-list class="mkMenuList">
-        <ion-item v-if="accountsEnabled" button @click="go('/tabs/account')" class="mkMenuItem">
+        <ion-item v-if="showAccountEntry" button @click="go('/tabs/account')" class="mkMenuItem">
           <ion-label class="mkMenuLabel">{{ isArabic ? 'حسابي' : 'My account' }}</ion-label>
         </ion-item>
-        <ion-item v-if="accountsEnabled" button @click="go('/tabs/shared-notes')" class="mkMenuItem">
+        <ion-item v-if="showAccountEntry" button @click="go('/tabs/shared-notes')" class="mkMenuItem">
           <ion-label class="mkMenuLabel">{{ isArabic ? 'الملاحظات المشاركة' : 'Shared notes' }}</ion-label>
         </ion-item>
-        <ion-item v-if="accountsEnabled" button @click="go('/tabs/bible-groups')" class="mkMenuItem">
+        <ion-item v-if="showAccountEntry" button @click="go('/tabs/bible-groups')" class="mkMenuItem">
           <ion-label class="mkMenuLabel">{{ isArabic ? 'مسابقات الكتاب' : 'Bible competitions' }}</ion-label>
         </ion-item>
         <ion-item v-if="!isArabic" button @click="go('/coptic-words')" class="mkMenuItem mkMenuItem--en">
@@ -102,7 +102,7 @@
   
   import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
   import { useRouter } from 'vue-router'
-  import { accountsEnabled } from '@/services/accountAuth'
+  import { showAccountEntry } from '@/services/accountAuth'
 
   import {
     bookOutline,
@@ -227,7 +227,7 @@
    Header title font
 ========================================================= */
 .menu-title{
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
 }
 
 /* =========================================================
@@ -302,7 +302,7 @@
   width: 100%;
   text-align: center;
 
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
   font-weight: 1000;
   font-size: 15px;
   line-height: 2;
@@ -369,7 +369,7 @@
 .mkMenuLabel{
   font-size: 16px;
   line-height: 1.25;
-  font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
 }
 
 .mkMenuLabel--ar{ text-align: right; }

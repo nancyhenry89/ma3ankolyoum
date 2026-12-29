@@ -4,7 +4,7 @@
     padding: 24px;
     direction: rtl;
     color: #241833;
-    font-family: "Noto Kufi Arabic", system-ui, sans-serif;
+    font-family: var(--mk-ui-font);
     background:
       radial-gradient(circle at top right, rgba(255, 211, 105, 0.9), transparent 28%),
       radial-gradient(circle at top left, rgba(111, 76, 255, 0.35), transparent 32%),
