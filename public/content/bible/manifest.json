@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-28T18:26:16.188Z",
+  "generatedAt": "2026-12-29T11:13:46.023Z",
   "chapters": [
     {
       "key": "1john/1",
@@ -2576,6 +2576,13 @@
       "chapter": 10,
       "path": "bible/psalms/10.json",
       "hash": "b85e03073d56e54fe90adf912183fa80af561048"
+    },
+    {
+      "key": "psalms/11",
+      "bookSlug": "psalms",
+      "chapter": 11,
+      "path": "bible/psalms/11.json",
+      "hash": "ac2aa94dbd35c36a9fc651a2cdd9df7689f90a17"
     },
     {
       "key": "revelation/1",
