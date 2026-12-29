@@ -31,6 +31,7 @@ const routes: Array<RouteRecordRaw> = [
       { path: 'bible-groups', name: 'BibleGroups', component: () => import('@/views/BibleGroupsPage.vue') },
 
       // Pages from Home navigations
+      { path: 'bible-plan-2027', name: 'BiblePlan2027', component: () => import('@/views/BiblePlan2027Page.vue') },
       { path: 'chapter/:bookKey/:chapter', name: 'Chapter', component: () => import('@/views/ChapterPage.vue') },
       { path: 'saint/:dateISO', name: 'Saint', component: () => import('@/views/SaintPage.vue') },
       {

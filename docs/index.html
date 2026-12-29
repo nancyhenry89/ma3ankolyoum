@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ar">
   <head>
     <meta charset="utf-8" />
     <title>معاً كل يوم</title>
@@ -26,45 +26,142 @@
     "
   />
   
+    <style>
+      #mk-startup {
+        position: fixed;
+        z-index: 10000;
+        inset: 0;
+        display: grid;
+        align-content: center;
+        justify-items: center;
+        gap: 1rem;
+        padding: 1.5rem;
+        background: #f5f5fb;
+        color: #262950;
+        text-align: center;
+        font: 600 1.125rem/1.6 system-ui, sans-serif;
+      }
+      #mk-startup[hidden], #mk-startup button[hidden] { display: none; }
+      #mk-startup button {
+        min-height: 44px;
+        padding: 0.5rem 1rem;
+        border: 0;
+        border-radius: 0.65rem;
+        background: #413782;
+        color: #fff;
+        font: inherit;
+        cursor: pointer;
+      }
+      @media (prefers-color-scheme: dark) {
+        #mk-startup { background: #171829; color: #f0efff; }
+      }
+    </style>
+    <script>
+      (function () {
+        var recoveryQuery = '_mk_reload';
+        // Hash routing can remove the query before a lazy route finishes loading.
+        var recoveryAttempted = new URL(location.href).searchParams.has(recoveryQuery);
+        var startupError = false;
+        var recovering = false;
+        var english = /[?&]lang=en(?:&|$)/.test(location.hash || location.search);
+        if (!english && !/[?&]lang=ar(?:&|$)/.test(location.hash || location.search)) {
+          try { english = localStorage.getItem('mk_lang') === 'en'; } catch (_) {}
+        }
+
+        function paintStartup() {
+          var panel = document.getElementById('mk-startup');
+          if (!panel) return;
+          panel.lang = english ? 'en' : 'ar';
+          panel.dir = english ? 'ltr' : 'rtl';
+          panel.hidden = false;
+          document.getElementById('mk-startup-message').textContent = startupError
+            ? (english ? 'It’s taking longer to open the app.' : 'يستغرق فتح التطبيق وقتًا أطول من المعتاد.')
+            : (english ? 'Opening Together Every Day…' : 'جارٍ فتح معًا كل يوم…');
+          var retry = document.getElementById('mk-startup-retry');
+          retry.textContent = english ? 'Reload app' : 'إعادة تحميل التطبيق';
+          retry.hidden = !startupError;
+          retry.onclick = reloadApp;
+        }
+
+        function showStartupError() {
+          startupError = true;
+          paintStartup();
+        }
+
+        function reloadApp() {
+          var url = new URL(location.href);
+          url.searchParams.set(recoveryQuery, String(Date.now()));
+          location.replace(url.href);
+        }
+
+        function recoverAssetLoad() {
+          if (recovering) return;
+          if (recoveryAttempted) {
+            showStartupError();
+            return;
+          }
+          recovering = true;
+          reloadApp();
+        }
+
+        window.addEventListener('vite:preloadError', function (event) {
+          event.preventDefault();
+          recoverAssetLoad();
+        });
+
+        window.addEventListener('error', function (event) {
+          var script = event.target;
+          if (script instanceof HTMLScriptElement && script.src &&
+              (script.type === 'module' || script.id === 'vite-legacy-polyfill') &&
+              new URL(script.src).origin === location.origin) {
+            recoverAssetLoad();
+          }
+        }, true);
+
+        var startupTimer = window.setTimeout(showStartupError, 8000);
+        window.addEventListener('mk:app-startup-error', showStartupError);
+        window.addEventListener('mk:app-ready', function () {
+          window.clearTimeout(startupTimer);
+          document.getElementById('mk-startup').hidden = true;
+        });
+        document.addEventListener('DOMContentLoaded', function () {
+          if (!document.querySelector('#app ion-app')) paintStartup();
+        });
+      })();
+    </script>
+
     <link rel="shortcut icon" type="image/png" href="/favicon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Merriweather:wght@700&display=swap"
-      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Literata:wght@400..600&family=Merriweather:wght@700&display=swap"
+      rel="stylesheet" media="print" onload="this.media='all'"
     />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Coptic:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Coptic:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 
     <!-- add to homescreen for ios -->
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="معاً كل يوم">
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;800&family=Noto+Naskh+Arabic:wght@400;600;700&family=Noto+Sans+Arabic:wght@400..900&display=swap" rel="stylesheet">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&display=swap" rel="stylesheet">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Scheherazade+New:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;800&family=Noto+Naskh+Arabic:wght@400;600;700&family=Noto+Sans+Arabic:wght@400..900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Scheherazade+New:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
  
-  <script type="module" crossorigin src="/assets/index-DF-K4qMb.js"></script>
-  <link rel="stylesheet" crossorigin href="/assets/index-BT6H4Pv5.css">
+  <script type="module" crossorigin src="/assets/index-DxQqmnFP.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-Cyv7WEnq.css">
   <script type="module">import.meta.url;import("_").catch(()=>1);(async function*(){})().next();if(location.protocol!="file:"){window.__vite_is_modern_browser=true}</script>
   <script type="module">!function(){if(window.__vite_is_modern_browser)return;console.warn("vite: loading legacy chunks, syntax error above and the same error below should be ignored");var e=document.getElementById("vite-legacy-polyfill"),n=document.createElement("script");n.src=e.src,n.onload=function(){System.import(document.getElementById('vite-legacy-entry').getAttribute('data-src'))},document.body.appendChild(n)}();</script>
 </head>
 
   <body>
+    <aside id="mk-startup" lang="ar" dir="rtl">
+      <span id="mk-startup-message" role="status">جارٍ فتح معًا كل يوم…</span>
+      <button id="mk-startup-retry" type="button" hidden></button>
+    </aside>
     <div id="app"></div>
     <script nomodule>!function(){var e=document,t=e.createElement("script");if(!("noModule"in t)&&"onbeforeload"in t){var n=!1;e.addEventListener("beforeload",(function(e){if(e.target===t)n=!0;else if(!e.target.hasAttribute("nomodule")||!n)return;e.preventDefault()}),!0),t.type="module",t.src=".",e.head.appendChild(t),t.remove()}}();</script>
     <script nomodule crossorigin id="vite-legacy-polyfill" src="/assets/polyfills-legacy-ym318z6K.js"></script>
-    <script nomodule crossorigin id="vite-legacy-entry" data-src="/assets/index-legacy-Bu9KJxrD.js">System.import(document.getElementById('vite-legacy-entry').getAttribute('data-src'))</script>
+    <script nomodule crossorigin id="vite-legacy-entry" data-src="/assets/index-legacy-BXPS_PjT.js">System.import(document.getElementById('vite-legacy-entry').getAttribute('data-src'))</script>
   </body>
 
 </html>

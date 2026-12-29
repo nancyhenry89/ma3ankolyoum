@@ -25,10 +25,7 @@
 
         <div class="wrap">
           <div class="home-entry-tools mkNoCapture" dir="rtl">
-            <ion-button class="langBtn" fill="clear" size="small" :title="isArabic ? 'English' : 'العربية'"
-              :aria-label="isArabic ? 'تغيير اللغة' : 'Change language'" @click="setLang(isArabic ? 'en' : 'ar')">
-              <span class="langFlag">{{ isArabic ? '🇬🇧' : '🇪🇬' }}</span>
-            </ion-button>
+            <LanguageSwitch flag-only :current-language="lang" />
             <ion-button class="settingsBtn" fill="clear" size="small" :title="ui.settings"
               :aria-label="ui.settings" @click="openSettings">
               <IonIcon :icon="settingsOutline" aria-hidden="true" />
@@ -37,6 +34,16 @@
               size="small" :dir="pageDir" router-link="/tabs/account">
               <IonIcon slot="start" :icon="personCircleOutline" aria-hidden="true" />
               {{ accountUser ? (isArabic ? 'حسابي' : 'My account') : (isArabic ? 'تسجيل الدخول' : 'Sign in') }}
+            </ion-button>
+            <ion-button
+              class="bible-plan-btn"
+              size="small"
+              :dir="pageDir"
+              :router-link="{ name: 'BiblePlan2027', query: { lang } }"
+              router-direction="forward"
+            >
+              <IonIcon slot="start" :icon="bookOutline" aria-hidden="true" />
+              {{ isArabic ? 'الكتاب المقدس ٢٠٢٧' : '2027 Bible Reading Plan' }}
             </ion-button>
           </div>
           <!-- =========================
@@ -66,20 +73,6 @@
               :buttons="shareButtons"
               @didDismiss="showShareSheet = false"
             />
-
-            <!-- Web Bible 2026 -->
-            <ion-button
-              v-if="isWeb"
-              class="bible2026Btn mkNoCapture"
-              fill="clear"
-              size="small"
-              href="https://ma3ankolyoum.org/bible-2026"
-              target="_blank"
-              rel="noopener"
-              aria-label="Bible 2026"
-            >
-              <span class="bibleIcon">📖</span>
-            </ion-button>
 
             <!-- Brand -->
             <div class="brand" @click="onLogoSecretTap">
@@ -135,29 +128,20 @@
             </div>
 
             <!-- Dates -->
-            <div class="dateNav mkNoCapture">
-              <button class="dateArrow" type="button" @click.stop="goPrevDay" aria-label="Previous day">
-                <span>‹</span>
-              </button>
-
-              <div class="dates" @click="showDatePicker = true">
-                {{ homeDateLabel }}<template v-if="hasDailyContent && copticDate"> – {{ copticDate }}</template>
-              </div>
-
-              <button
-                class="dateArrow"
-                type="button"
-                @click.stop="goNextDay"
-                :disabled="selectedDateISO >= maxSelectableDate"
-                aria-label="Next day"
-              >
-                <span>›</span>
-              </button>
-
-              <button v-if="!isTodaySelected" class="todayBtn" type="button" @click.stop="goToday">
-                {{ isArabic ? 'اليوم' : 'Today' }}
-              </button>
-            </div>
+            <DailyDateNavigation
+              class="home-date-navigation mkNoCapture"
+              :language="lang"
+              :date-iso="selectedDateISO"
+              :label="homepageCalendarLabel"
+              :secondary="hasDailyContent ? copticDate : undefined"
+              :next-disabled="selectedDateISO >= maxSelectableDate"
+              :show-today="!isTodaySelected"
+              selectable
+              @previous="goPrevDay"
+              @next="goNextDay"
+              @pick="showDatePicker = true"
+              @today="goToday"
+            />
 
             <DailyContentImage v-if="is2027Home && hasDailyContent" :src="homeImage" :alt="homeImageAlt" />
 
@@ -922,7 +906,7 @@ import {
   presentReturnReminderChoice, returnReminderPreview, returnRemindersAvailable, returnRemindersEnabled,
   setReturnReminders,
 } from '@/services/returnReminders'
-import { getBibleChapter } from '@/services/bibleOffline'
+import { getBibleChapter, updateBibleChapter } from '@/services/bibleOffline'
 import { HOME_HELP_VIDEOS } from '@/config/homeHelp'
 import { DAILY_SOURCES, getDailySource } from '@/config/dailySources'
 import { useHomeCalendar } from '@/composables/useHomeCalendar'
@@ -958,6 +942,9 @@ import { Filesystem, Directory } from '@capacitor/filesystem'
 import { hasReminderPermission, resyncReminderIfNeeded,requestReminderPermission  } from '@/services/reminder'
 
 import { nextTick } from "vue"
+import LanguageSwitch from '@/components/LanguageSwitch.vue'
+import { setAppLanguage } from '@/composables/useAppLanguage'
+import DailyDateNavigation from '@/components/DailyDateNavigation.vue'
 import LiturgyReadingCta from '@/components/LiturgyReadingCta.vue'
 function getShareFooter(lang: 'ar' | 'en') {
   const android = 'https://play.google.com/store/apps/details?id=com.nancyhenry.ma3ankolyoum'
@@ -1113,24 +1100,6 @@ function onLogoSecretTap() {
 function openMyConferences() {
   router.push('/conferences')
 }
-function setLang(v: Lang) {
-  lang.value = v
-  localStorage.setItem('mk_lang', v)
-
-  // ✅ مهم: بلغ كل اللي بيسمع (TabsLayout وغيره)
-  window.dispatchEvent(new CustomEvent('mk:lang-changed', { detail: v }))
-
-  // remove lang query if present so it doesn't override later
-  const q = { ...route.query }
-  if ((q as any).lang) delete (q as any).lang
-  router.replace({ query: q })
-
-  const iso = String(selectedDateISO.value).substring(0, 10)
-  loadByDate(iso).catch(console.error)
-}
-
-
-
 const ionRouter = useIonRouter()
 onMounted(() => {
   App.addListener('backButton', () => {
@@ -1145,7 +1114,7 @@ function applyLangFromQueryOnce() {
 
   const changed = lang.value !== queryLang
   lang.value = queryLang
-  localStorage.setItem('mk_lang', queryLang)
+  setAppLanguage(queryLang)
   const query = { ...route.query }
   delete query.lang
   void router.replace({ query })
@@ -1987,9 +1956,16 @@ async function loadChapterPreview(bookKey: string, chapter: number) {
   const language = lang.value
   const date = selectedDateISO.value
   chapterPreview.value = null
-  try {
-    const slug = String(bookKey || 'Matthew').trim().toLowerCase()
-    const json = await getBibleChapter(slug, chapter, language)
+  const slug = String(bookKey || 'Matthew').trim().toLowerCase()
+
+  function showPreview(json: {
+    bookName?: string
+    bookNameEn?: string
+    chapter?: number
+    chapterTitle?: string
+    chapterTitleEn?: string
+    sections?: { title?: string; titleEn?: string }[]
+  }) {
     if (request !== previewRequest || date !== selectedDateISO.value || language !== lang.value) return
 
     chapterPreview.value = {
@@ -1997,10 +1973,16 @@ async function loadChapterPreview(bookKey: string, chapter: number) {
       bookNameEn: englishBibleLabel(json.bookNameEn, json.bookName),
       chapter: Number(json.chapter || chapter),
       chapterTitle: language === 'en' ? englishBibleLabel(json.chapterTitleEn, json.chapterTitle) : String(json.chapterTitle || ''),
-      sections: (json.sections || []).map((section: { title?: string; titleEn?: string }) => ({
+      sections: (json.sections || []).map(section => ({
         title: language === 'en' ? englishBibleLabel(section.titleEn, section.title) : String(section.title || ''),
       })),
     }
+  }
+
+  try {
+    showPreview(await getBibleChapter(slug, chapter, language))
+    const updated = await updateBibleChapter(slug, chapter, language)
+    if (updated) showPreview(updated)
   } catch (error) {
     console.error('Failed to load chapter preview', error)
   }
@@ -2042,6 +2024,16 @@ const noData = ref(false)
 const noDataMsg = ref('')
 
 const hasDailyContent = computed(() => !isLoading.value && !noData.value)
+const homepageCalendarLabel = computed(() =>
+  new Intl.DateTimeFormat(isArabic.value ? 'ar-EG' : 'en-GB', {
+    calendar: 'gregory',
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${selectedDateISO.value}T00:00:00Z`)),
+)
 const homeDateLabel = computed(() => {
   if (hasDailyContent.value && gregorianDate.value) return gregorianDate.value
 
@@ -2783,123 +2775,41 @@ onMounted(async () => {
     color:#fff;
     opacity: 0.95;
   }
-  .dateNav {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  flex-wrap: wrap;
-  margin-top: 10px;
-}
-.todayBtn {
-  position: relative;
-  font-family: var(--mk-ui-font);
-
-  height: 36px;
-  padding: 0 14px 0 28px;
-
-  border: 1px solid rgba(230, 76, 76, 0.28);
-  border-radius: 999px;
-
-  background:
-    radial-gradient(circle at 25% 20%, rgba(255,255,255,0.18), transparent 40%),
-    linear-gradient(135deg, rgba(255, 120, 120, 0.22), rgba(230, 76, 76, 0.12)),
-    rgba(255,255,255,0.9);
-
-  color: #b42318;
-  font-weight: 900;
-
-  box-shadow:
-    0 8px 20px rgba(230, 76, 76, 0.12),
-    inset 0 1px 0 rgba(255,255,255,0.72);
-
-  cursor: pointer;
-  backdrop-filter: blur(8px);
-  -webkit-tap-highlight-color: transparent;
-}
-
-/* live dot */
-.todayBtn::before {
-  content: "";
-  position: absolute;
-  left: 12px;
-  top: 50%;
-
-  width: 8px;
-  height: 8px;
-
-  border-radius: 50%;
-  background: #e5484d;
-
-  transform: translateY(-50%);
-  animation: todayPulse 1.8s infinite;
-}
-
-@keyframes todayPulse {
-  0% {
-    box-shadow: 0 0 0 0 rgba(229,72,77,0.7);
+  .home-date-navigation {
+    width: min(100%, 35rem);
+    margin: 12px auto 0;
   }
-  70% {
-    box-shadow: 0 0 0 8px rgba(229,72,77,0);
+
+  .home-date-navigation :deep(.today-button) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    border-color: #eeaca8;
+    border-radius: 999px;
+    background: #fff0ef;
+    color: #a62923;
   }
-  100% {
-    box-shadow: 0 0 0 0 rgba(229,72,77,0);
+
+  .home-date-navigation :deep(.today-button::before) {
+    content: "";
+    inline-size: 8px;
+    block-size: 8px;
+    flex: 0 0 8px;
+    border-radius: 50%;
+    background: #d53b36;
+    box-shadow: 0 0 0 3px #d53b3620;
   }
-}
-.dateArrow {
-  font-family: var(--mk-ui-font);
 
-  border: 1px solid rgba(40, 214, 204, 0.22);
-  border-radius: 999px;
-  background:
-    radial-gradient(circle at 25% 20%, rgba(255, 209, 102, 0.18), transparent 36%),
-    linear-gradient(135deg, rgba(40, 214, 204, 0.16), rgba(124, 219, 255, 0.13)),
-    rgba(255, 255, 255, 0.82);
-  color: #0f1b2f;
-  font-weight: 900;
-  box-shadow:
-    0 8px 20px rgba(15, 27, 47, 0.08),
-    inset 0 1px 0 rgba(255,255,255,0.72);
-  cursor: pointer;
-  backdrop-filter: blur(8px);
-  -webkit-tap-highlight-color: transparent;
-}
+  .home.theme-dark .home-date-navigation :deep(.today-button) {
+    border-color: #a74f50;
+    background: #3f262b;
+    color: #ffc3be;
+  }
 
-.dateArrow {
-  width: 36px;
-  height: 36px;
-  font-size: 23px;
-  line-height: 1;
-  display: grid;
-  place-items: center;
-  padding-bottom: 3px;
-}
+  .home.theme-dark .home-date-navigation :deep(.today-button::before) {
+    background: #ff7774;
+  }
 
-
-
-.dateArrow:active,
-.todayBtn:active {
-  transform: scale(0.96);
-}
-
-.dateArrow:disabled {
-  opacity: 0.32;
-  filter: grayscale(0.7);
-  cursor: not-allowed;
-}
-
-.theme-dark .dateArrow,
-.theme-dark .todayBtn {
-  border-color: rgba(40, 214, 204, 0.18);
-  background:
-    radial-gradient(circle at 25% 20%, rgba(255, 209, 102, 0.14), transparent 36%),
-    linear-gradient(135deg, rgba(40, 214, 204, 0.13), rgba(124, 219, 255, 0.08)),
-    rgba(12, 18, 28, 0.82);
-  color: #f5f7fb;
-  box-shadow:
-    0 8px 20px rgba(0, 0, 0, 0.24),
-    inset 0 1px 0 rgba(255,255,255,0.06);
-}
   .audioBtn[disabled]{ opacity:0.35; }
   .mini-head .audioBtn,
   .mini-head ion-icon { color:#fff !important; }
@@ -2947,6 +2857,7 @@ onMounted(async () => {
 }
 .home-entry-tools {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   margin-bottom: 10px;
@@ -2956,7 +2867,7 @@ onMounted(async () => {
   margin: 0;
   --border-radius: 12px;
 }
-.langBtn, .settingsBtn {
+.settingsBtn {
   --background: var(--mk-card);
   --color: var(--mk-text);
   --border-color: var(--mk-border);
@@ -2965,8 +2876,21 @@ onMounted(async () => {
   --padding-start: 10px;
   --padding-end: 10px;
 }
-.langFlag { font-size: 22px; line-height: 1; }
 .settingsBtn ion-icon { font-size: 1.15rem; }
+.bible-plan-btn {
+  margin-inline-start: auto !important;
+  --background: linear-gradient(115deg, #423387, #244f76 60%, #216b72);
+  --background-hover: #344f7c;
+  --color: #fff;
+  --padding-start: 12px;
+  --padding-end: 12px;
+  --box-shadow: 0 4px 12px #29236726;
+  font-size: 0.86rem;
+  font-weight: 750;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.bible-plan-btn ion-icon { color: #ffe3a1; font-size: 1.1rem; }
 .home-account-btn {
   --background: linear-gradient(110deg, #176773, #354e92);
   --background-hover: #285d84;
@@ -3978,23 +3902,6 @@ onMounted(async () => {
   opacity: 0.9;
 }
 .shotSmall{ opacity: 0.75; font-weight: 900; }
-.bible2026Btn{
-  position: absolute;
-  top: 4px;
-  left: 37px; /* جنب زر الشير */
-  z-index: 3;
-  border-radius: 12px;
-  backdrop-filter: blur(8px);
-}
-
-.home.theme-dark .bible2026Btn{
-  background: rgba(0,0,0,0.30);
-}
-
-.bibleIcon{
-  font-size: 20px;
-  line-height: 1;
-}
 /* =========================
    Bottom Mini Player (Daily Audio)
 ========================= */

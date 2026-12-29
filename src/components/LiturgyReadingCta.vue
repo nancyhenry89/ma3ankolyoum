@@ -23,6 +23,7 @@
         <ion-toolbar>
           <ion-title>{{ tr('قراءات اليوم', 'Daily readings') }}</ion-title>
           <ion-buttons slot="end">
+            <LanguageSwitch :current-language="language" />
             <ion-button @click="open = false">{{ tr('إغلاق', 'Close') }}</ion-button>
           </ion-buttons>
         </ion-toolbar>
@@ -30,46 +31,21 @@
 
       <ion-content :dir="dir">
         <div class="readings ion-padding" :lang="language">
-          <div class="date-navigation" :dir="dir">
-            <button
-              class="day-arrow"
-              type="button"
-              :aria-label="tr('اليوم السابق', 'Previous day')"
-              :disabled="selectedDate <= minDate"
-              @click="shiftDay(-1)"
-            >
-              <ion-icon :icon="english ? chevronBackOutline : chevronForwardOutline" :flip-rtl="false" :dir="dir" aria-hidden="true" />
-            </button>
-
-            <button
-              type="button"
-              class="liturgy-date"
-              :aria-label="tr('اختيار تاريخ القراءة', 'Choose reading date')"
-              @click="datePickerOpen = true"
-            >
-              <ion-icon :icon="calendarOutline" aria-hidden="true" />
-              <span class="liturgy-date-copy">
-                <time :datetime="selectedDate">{{ gregorianDate }}</time>
-                <span v-if="copticDate">{{ copticDate }}</span>
-                <span v-else-if="copticLoading">{{ tr('جاري تحميل التاريخ القبطي…', 'Loading Coptic date…') }}</span>
-                <span v-else>{{ tr('غير متاح', 'Unavailable') }}</span>
-              </span>
-            </button>
-
-            <button
-              class="day-arrow"
-              type="button"
-              :aria-label="tr('اليوم التالي', 'Next day')"
-              :disabled="selectedDate >= maxDate"
-              @click="shiftDay(1)"
-            >
-              <ion-icon :icon="english ? chevronForwardOutline : chevronBackOutline" :flip-rtl="false" :dir="dir" aria-hidden="true" />
-            </button>
-          </div>
-
-          <div v-if="today >= minDate && selectedDate !== today" class="today-row">
-            <button class="today-button" type="button" @click="goToToday">{{ tr('اليوم', 'Today') }}</button>
-          </div>
+          <DailyDateNavigation
+            class="liturgy-date-navigation"
+            :language="language"
+            :date-iso="selectedDate"
+            :label="gregorianDate"
+            :secondary="copticDateLabel"
+            :previous-disabled="selectedDate <= minDate"
+            :next-disabled="selectedDate >= maxDate"
+            :show-today="today >= minDate && selectedDate !== today"
+            selectable
+            @previous="shiftDay(-1)"
+            @next="shiftDay(1)"
+            @pick="datePickerOpen = true"
+            @today="goToToday"
+          />
 
           <p v-if="loading" role="status">{{ tr('جاري تحميل القراءات…', 'Loading readings…') }}</p>
 
@@ -180,6 +156,8 @@
 </template>
 
 <script setup lang="ts">
+import LanguageSwitch from '@/components/LanguageSwitch.vue'
+import DailyDateNavigation from '@/components/DailyDateNavigation.vue'
 import ReadingSummaryCard from '@/components/home/2027/ReadingSummaryCard.vue'
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import {
@@ -195,9 +173,6 @@ import {
 } from '@ionic/vue'
 import {
   bookOutline,
-  calendarOutline,
-  chevronForwardOutline,
-  chevronBackOutline,
   chevronDownOutline,
   chevronUpOutline,
 } from 'ionicons/icons'
@@ -311,6 +286,11 @@ const copticDate = computed(() => {
 
   return sheetCopticDate.value
 })
+const copticDateLabel = computed(() => copticDate.value || (
+  copticLoading.value
+    ? tr('جارٍ تحميل التاريخ القبطي…', 'Loading Coptic date…')
+    : tr('غير متاح', 'Unavailable')
+))
 
 watch([open, selectedDate, language], async ([visible, dateIso, lang], _, onCleanup) => {
   sheetCopticDate.value = ''
@@ -455,19 +435,14 @@ async function toggleVerse(verse: LiturgyVerse) {
 </script>
 
 <style scoped>
-.liturgy-date-copy {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-}
-
 .reference-part[dir="rtl"] {
   unicode-bidi: isolate;
   white-space: nowrap;
 }
 
 .liturgy-modal {
-  --reading-accent: #535d99;
+  --reading-accent: #5964a0;
+  --reading-ink: var(--ion-text-color, #192742);
   --reading-surface: var(--ion-item-background, var(--ion-background-color, #fff));
   --reading-border: color-mix(in srgb, var(--reading-surface) 78%, var(--reading-accent));
 }
@@ -475,6 +450,11 @@ async function toggleVerse(verse: LiturgyVerse) {
 .liturgy-modal ion-toolbar {
   --background: var(--reading-surface);
   --border-color: var(--reading-border);
+  --color: var(--reading-ink);
+}
+
+.liturgy-modal ion-title {
+  font-weight: 800;
 }
 
 .liturgy-modal ion-content {
@@ -487,70 +467,12 @@ async function toggleVerse(verse: LiturgyVerse) {
 .readings {
   max-width: 48rem;
   margin-inline: auto;
+  color: var(--reading-ink);
+  font-family: var(--mk-ui-font);
 }
 
-.date-navigation {
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 44px;
-  align-items: center;
-  gap: 0.35rem;
-  margin-block-end: 1.1rem;
-  padding: 0.3rem;
-  border: 1px solid var(--ion-color-light-shade, #dadef0);
-  border-radius: 1.15rem;
-  background: color-mix(in srgb, var(--reading-surface) 88%, #fff0a6);
-}
-
-.liturgy-date, .day-arrow, .today-button {
-  border-radius: 0.85rem;
-  background: var(--ion-background-color, #fff);
-  color: var(--ion-text-color, #343d70);
-  font: inherit;
-}
-
-.liturgy-date {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  min-width: 0;
-  padding: 0.65rem;
-  text-align: start;
-}
-
-.liturgy-date > ion-icon, .day-arrow, .today-button {
-  color: var(--ion-color-primary, #4d5793);
-}
-
-.liturgy-date time {
-  font-weight: 700;
-}
-
-.liturgy-date-copy > span {
-  color: var(--ion-color-medium, #596f7a);
-  font-size: 0.85em;
-}
-
-.day-arrow {
-  display: grid;
-  place-items: center;
-  min-height: 44px;
-  font-size: 1.15rem;
-}
-
-.day-arrow:disabled {
-  opacity: 0.45;
-}
-
-.today-row {
-  margin-block: -0.45rem 1.2rem;
-  text-align: center;
-}
-
-.today-button {
-  min-height: 40px;
-  padding-inline: 1.1rem;
-  border: 1px solid var(--ion-color-light-shade, #dadef0);
-  font-weight: 700;
+.liturgy-date-navigation {
+  margin-block-end: 1.25rem;
 }
 
 .liturgy-calendar-modal ion-content {
@@ -579,18 +501,19 @@ async function toggleVerse(verse: LiturgyVerse) {
 }
 
 .reading-section > h2 {
-  margin-block: 0 0.7rem;
-  padding-inline-start: 0.6rem;
-  border-inline-start: 3px solid var(--reading-accent);
-  font-size: 1.12rem;
+  margin-block: 0 0.75rem;
+  padding-inline-start: 0.75rem;
+  border-inline-start: 4px solid var(--reading-accent);
+  font-size: 1.4rem;
+  font-weight: 850;
+  line-height: 1.45;
 }
 
 .passage {
-  padding: 0.85rem 1rem;
-  border: 1px solid var(--ion-color-light-shade, #dadef0);
-  border-radius: 1rem;
+  padding: 0.8rem clamp(0.75rem, 4vw, 1.25rem);
+  border: 1px solid var(--reading-border);
+  border-radius: 1.15rem;
   background: var(--reading-surface);
-  border-color: var(--reading-border);
   box-shadow: 0 6px 18px rgb(45 48 84 / 6%);
 }
 
@@ -599,9 +522,12 @@ async function toggleVerse(verse: LiturgyVerse) {
 }
 
 .passage h3 {
-  margin-block: 0.15rem 0.45rem;
-  color: var(--ion-color-primary, #4d5793);
-  font-size: 1rem;
+  margin-block: 0 0.25rem;
+  padding-block-end: 0.6rem;
+  border-block-end: 1px solid var(--reading-border);
+  color: var(--reading-ink);
+  font-size: 1.15rem;
+  font-weight: 800;
   line-height: 1.65;
 }
 
@@ -613,9 +539,9 @@ async function toggleVerse(verse: LiturgyVerse) {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: start;
-  gap: 0.65rem;
+  gap: clamp(0.45rem, 2vw, 0.8rem);
   width: 100%;
-  padding: 0.75rem 0;
+  padding: 0.8rem 0;
   background: transparent;
   color: inherit;
   text-align: start;
@@ -638,8 +564,8 @@ async function toggleVerse(verse: LiturgyVerse) {
 
 .verse-text {
   font-family: "Scheherazade New", "Noto Naskh Arabic", serif;
-  color: var(--mk-text, var(--ion-text-color, #0b2b40));
-  font-size: 1.375rem;
+  color: var(--reading-ink);
+  font-size: 1.5rem;
   font-weight: 800;
   line-height: 1.95;
   white-space: pre-wrap;
@@ -649,7 +575,7 @@ async function toggleVerse(verse: LiturgyVerse) {
   font-family: var(--mk-ui-font);
 }
 .readings[lang="en"] .verse-text {
-  font: 400 1.15rem/1.75 var(--mk-ui-font);
+  font: 450 1.2rem/1.75 var(--mk-english-reading-font);
 }
 
 .verse-button > ion-icon {
@@ -658,7 +584,7 @@ async function toggleVerse(verse: LiturgyVerse) {
 
 .tafsir {
   font-family: var(--mk-ui-font);
-  font-size: 1.375rem;
+  font-size: 1.1rem;
   margin-block-end: 0.5rem;
   padding: 0.75rem;
   border-inline-start: 3px solid var(--reading-accent);
@@ -669,8 +595,8 @@ async function toggleVerse(verse: LiturgyVerse) {
 }
 
 button:focus-visible {
-  outline: 2px solid var(--ion-color-primary, #4d5793);
-  outline-offset: 3px;
+  outline: 2px solid var(--reading-accent);
+  outline-offset: 2px;
 }
 
 </style>

@@ -16,55 +16,28 @@
           <ion-title>
             {{ arabic ? 'تفاصيل اليوم' : 'Day details' }}
           </ion-title>
+          <ion-buttons slot="end">
+            <LanguageSwitch :current-language="language" />
+          </ion-buttons>
         </ion-toolbar>
       </ion-header>
   
       <ion-content>
         <main class="page-wrap">
           <template v-if="dateISO">
-            <section class="date-card">
-              <div class="date-navigation">
-                <button
-                  type="button"
-                  :disabled="!canGoPrevious"
-                  :aria-label="arabic ? 'اليوم السابق' : 'Previous day'"
-                  @click="moveDay(-1)"
-                >
-                  {{ arabic ? '→' : '←' }}
-                </button>
-  
-                <div class="date-text" aria-live="polite">
-                  <strong>{{ gregorianDate }}</strong>
-  
-                  <span v-if="datesLoading">
-                    {{ arabic ? 'جارٍ تحميل التاريخ القبطي…' : 'Loading Coptic date…' }}
-                  </span>
-  
-                  <span v-else-if="copticDate">{{ copticDate }}</span>
-  
-                  <span v-else>
-                    {{
-                      datesError
-                        ? arabic
-                          ? 'تعذّر تحميل التاريخ القبطي'
-                          : 'Unable to load Coptic date'
-                        : arabic
-                          ? 'التاريخ القبطي غير متاح'
-                          : 'Coptic date unavailable'
-                    }}
-                  </span>
-                </div>
-  
-                <button
-                  type="button"
-                  :aria-label="arabic ? 'اليوم التالي' : 'Next day'"
-                  @click="moveDay(1)"
-                >
-                  {{ arabic ? '←' : '→' }}
-                </button>
-              </div>
-            </section>
-  
+            <DailyDateNavigation
+              :language="language"
+              :date-iso="dateISO"
+              :label="gregorianDate"
+              :secondary="copticDateLabel"
+              :previous-disabled="!canGoPrevious"
+              :next-disabled="!canGoNext"
+              selectable
+              @previous="moveDay(-1)"
+              @next="moveDay(1)"
+              @pick="datePickerOpen = true"
+            />
+
             <div v-if="calendarLoading" class="message" role="status">
               <ion-spinner name="crescent" />
               <p>{{ arabic ? 'جارٍ تحميل تفاصيل اليوم…' : 'Loading day details…' }}</p>
@@ -90,10 +63,38 @@
           </div>
         </main>
       </ion-content>
+      <ion-modal
+        class="fasting-calendar-modal"
+        :is-open="datePickerOpen"
+        @didDismiss="datePickerOpen = false"
+      >
+        <ion-header :dir="arabic ? 'rtl' : 'ltr'">
+          <ion-toolbar>
+            <ion-title>{{ arabic ? 'اختيار التاريخ' : 'Choose date' }}</ion-title>
+            <ion-buttons slot="end">
+              <ion-button @click="datePickerOpen = false">
+                {{ arabic ? 'إغلاق' : 'Close' }}
+              </ion-button>
+            </ion-buttons>
+          </ion-toolbar>
+        </ion-header>
+        <ion-content class="ion-padding">
+          <ion-datetime
+            presentation="date"
+            :locale="arabic ? 'ar-EG' : 'en-GB'"
+            :dir="arabic ? 'rtl' : 'ltr'"
+            :value="dateISO"
+            :min="minDate"
+            :max="maxDate"
+            @ionChange="pickDate"
+          />
+        </ion-content>
+      </ion-modal>
     </ion-page>
   </template>
   
   <script setup lang="ts">
+  import LanguageSwitch from '@/components/LanguageSwitch.vue'
   import {
     IonPage,
     IonHeader,
@@ -102,9 +103,14 @@
     IonButton,
     IonTitle,
     IonContent,
+    IonDatetime,
+    IonModal,
     IonSpinner,
   } from '@ionic/vue'
   
+  import type { DatetimeChangeEventDetail } from '@ionic/core'
+  import { computed, ref } from 'vue'
+  import DailyDateNavigation from '@/components/DailyDateNavigation.vue'
   import FastingDayDetails from '@/components/fasting/FastingDayDetails.vue'
   import { useFastingPage } from '@/composables/useFastingPage'
   import '@/theme/day-themes.css'
@@ -121,15 +127,43 @@
     datesError,
     gregorianDate,
     copticDate,
+    minDate,
+    maxDate,
     canGoPrevious,
+    canGoNext,
+    goToDate,
     moveDay,
     goHome,
   } = useFastingPage()
+
+  const datePickerOpen = ref(false)
+
+  function pickDate(event: CustomEvent<DatetimeChangeEventDetail>) {
+    const { value } = event.detail
+    if (typeof value !== 'string') return
+    datePickerOpen.value = false
+    void goToDate(value.slice(0, 10))
+  }
+
+  const copticDateLabel = computed(() => {
+    if (datesLoading.value) return arabic.value ? 'جارٍ تحميل التاريخ القبطي…' : 'Loading Coptic date…'
+    if (copticDate.value) return copticDate.value
+    if (datesError.value) return arabic.value ? 'تعذّر تحميل التاريخ القبطي' : 'Unable to load Coptic date'
+    return arabic.value ? 'التاريخ القبطي غير متاح' : 'Coptic date unavailable'
+  })
   </script>
   
   <style scoped>
   .fasting-page {
-    font-family: 'Noto Naskh Arabic', system-ui, sans-serif;
+    font-family: var(--mk-ui-font);
+  }
+
+  .fasting-page[lang="en"] {
+    --mk-ui-font: "Inter", system-ui, sans-serif;
+  }
+
+  ion-title {
+    font-weight: 800;
   }
   
   ion-toolbar {
@@ -139,6 +173,8 @@
   
   ion-button {
     --color: var(--day-primary);
+    font-weight: 750;
+    text-transform: none;
   }
   
   ion-content {
@@ -148,68 +184,22 @@
   .page-wrap {
     max-width: 680px;
     margin-inline: auto;
-    padding: 20px 16px;
-  }
-  
-  .date-card {
-    padding: 14px;
-    border: 1px solid var(--day-border);
-    border-radius: 22px;
-    background: var(--day-surface);
-  }
-  
-  .date-navigation {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-  
-  .date-text {
-    display: grid;
-    flex: 1;
-    gap: 5px;
-    min-width: 0;
-    text-align: center;
-  }
-  
-  .date-text strong {
-    color: var(--day-text);
-  }
-  
-  .date-text span {
-    color: var(--day-muted);
-    font-size: 0.9em;
-  }
-  
-  .date-navigation button {
-    display: grid;
-    place-items: center;
-    flex: 0 0 38px;
-    height: 38px;
-    border: 1px solid var(--day-border);
-    border-radius: 50%;
-    background: var(--day-background);
-    color: var(--day-primary);
-    font: inherit;
-    cursor: pointer;
-  }
-  
-  .date-navigation button:disabled {
-    opacity: 0.35;
-    cursor: default;
-  }
-  
-  .date-navigation button:focus-visible {
-    outline: 2px solid var(--day-primary);
-    outline-offset: 3px;
+    padding: 16px clamp(12px, 4vw, 24px) 24px;
   }
   
   .message {
     padding: 36px 16px;
-    color: var(--day-muted);
+    color: var(--day-text);
+    font-size: 1.05rem;
     text-align: center;
   }
   
+  .fasting-calendar-modal ion-datetime {
+    margin-inline: auto;
+    border: 1px solid var(--ion-color-light-shade, #dadef0);
+    border-radius: 1.25rem;
+  }
+
   ion-spinner {
     color: var(--day-primary);
   }

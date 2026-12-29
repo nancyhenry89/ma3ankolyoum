@@ -69,17 +69,16 @@
             <ion-label>{{ isArabic ? 'نور العالم' : 'Noor Al Alam' }}</ion-label>
           </ion-tab-button>
   
-          <!-- More -->
-          <ion-tab-button
-            tab="more"
-            class="mkTabBtn"
-            href="#"
-            @click.prevent="openMoreSheet"
-            :class="{ mkSelected: activeTab === 'more' }"
+          <button
+            class="mkTabBtn more-tab"
+            type="button"
+            aria-haspopup="dialog"
+            :aria-expanded="showMore"
+            @click="openMoreSheet"
           >
-            <ion-icon :icon="ellipsisHorizontalOutline" />
+            <ion-icon :icon="ellipsisHorizontalOutline" aria-hidden="true" />
             <ion-label>{{ isArabic ? 'أكتر' : 'More' }}</ion-label>
-          </ion-tab-button>
+          </button>
         </ion-tab-bar>
       </ion-tabs>
   
@@ -111,28 +110,19 @@
     ellipsisHorizontalOutline,
     chatbubbleEllipsesOutline,
     informationCircleOutline,
+    languageOutline,
     libraryOutline,
     albumsOutline,
   } from 'ionicons/icons'
   import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
   import { useRouter, useRoute } from 'vue-router'
+  import { useAppLanguage } from '@/composables/useAppLanguage'
   
-  type Lang = 'ar' | 'en'
   const router = useRouter()
   const route = useRoute()
-  
-  // lang
-  const lang = ref<Lang>(((localStorage.getItem('mk_lang') as Lang) || 'ar') === 'en' ? 'en' : 'ar')
-  const isArabic = computed(() => lang.value === 'ar')
-  
-  function syncLangFromStorage() {
-    const v = (localStorage.getItem('mk_lang') as Lang) || 'ar'
-    lang.value = v === 'en' ? 'en' : 'ar'
-  }
-  function onLangChanged() {
-    syncLangFromStorage()
-  }
-  
+  const { language, selectLanguage } = useAppLanguage()
+  const isArabic = computed(() => language.value === 'ar')
+
   // theme
   const themeClass = ref<'theme-dark' | 'theme-light'>(
     document.body.classList.contains('theme-dark') ? 'theme-dark' : 'theme-light'
@@ -143,17 +133,14 @@
   let obs: MutationObserver | null = null
   
   onMounted(() => {
-    syncLangFromStorage()
     syncThemeFromBody()
   
-    window.addEventListener('mk:lang-changed', onLangChanged)
   
     obs = new MutationObserver(() => syncThemeFromBody())
     obs.observe(document.body, { attributes: true, attributeFilter: ['class'] })
   })
   
   onBeforeUnmount(() => {
-    window.removeEventListener('mk:lang-changed', onLangChanged)
     obs?.disconnect()
     obs = null
   })
@@ -192,6 +179,11 @@ if (p.startsWith('/book/')) return 'books' // ✅ so reader pages still highligh
     }
   
     return [
+      {
+        text: isArabic.value ? 'English' : 'العربية',
+        icon: languageOutline,
+        handler: () => { void selectLanguage(isArabic.value ? 'en' : 'ar') },
+      },
       {
         text: isArabic.value ? 'كلمات قبطية' : 'Coptic words',
         icon: chatbubbleEllipsesOutline,
@@ -241,6 +233,35 @@ if (p.startsWith('/book/')) return 'books' // ✅ so reader pages still highligh
     --color-selected: var(--mk-accent);
   }
   
+  .more-tab {
+    display: flex;
+    flex: 1 1 0%;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-width: 0;
+    max-width: 168px;
+    height: 58px;
+    padding: 8px 0;
+    background: transparent;
+    color: var(--color);
+    cursor: pointer;
+  }
+
+  .more-tab ion-icon {
+    font-size: 22px;
+  }
+
+  .more-tab ion-label {
+    font-size: 11px;
+    font-weight: 900;
+    line-height: 1.15;
+  }
+
+  .more-tab[aria-expanded="true"] { color: var(--mk-accent); }
+  .more-tab:focus-visible { outline: 2px solid var(--mk-accent); outline-offset: -3px; }
+
   /* =========================
      Stop any flash/jump + freeze layout
   ========================= */

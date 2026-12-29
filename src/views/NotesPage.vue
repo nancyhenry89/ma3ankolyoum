@@ -173,6 +173,7 @@
   </template>
   
   <script setup lang="ts">
+  import { setAppLanguage, useAppLanguage } from '@/composables/useAppLanguage'
   import { accountUser, showAccountEntry } from "@/services/accountAuth"
   import { useRouter } from "vue-router"
   const router = useRouter()
@@ -233,32 +234,11 @@
     fakeToday.value = null;
   }
   
-  /** ✅ LANG FIX (query overrides once, otherwise storage) */
-  type Lang = "ar" | "en";
-  function getStoredLang(): Lang {
-    return localStorage.getItem("mk_lang") === "en" ? "en" : "ar";
-  }
-  const lang = ref<Lang>("ar");
-  
-  function applyLangFromQueryOrStorage() {
-    const q = typeof route.query.lang === "string" ? route.query.lang : "";
-    if (q === "en" || q === "ar") {
-      lang.value = q as Lang;
-      localStorage.setItem("mk_lang", lang.value);
-    } else {
-      lang.value = getStoredLang();
-    }
-  }
-  
-  onMounted(() => {
-    applyLangFromQueryOrStorage();
-  });
-  
-  watch(
-    () => route.query.lang,
-    () => applyLangFromQueryOrStorage()
-  );
-  
+  const { language: lang } = useAppLanguage();
+  watch(() => route.name === 'Notes' ? route.query.lang : undefined, language => {
+    if (language === 'en' || language === 'ar') setAppLanguage(language);
+  }, { immediate: true });
+
   const isArabic = computed(() => lang.value !== "en");
   const dir = computed(() => (isArabic.value ? "rtl" : "ltr"));
   

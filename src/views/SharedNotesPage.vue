@@ -88,6 +88,7 @@
 </template>
 
 <script setup lang="ts">
+import { useAppLanguage } from '@/composables/useAppLanguage'
 import { computed, ref, watch } from 'vue'
 import { Capacitor } from '@capacitor/core'
 import { useRoute, useRouter } from 'vue-router'
@@ -103,7 +104,8 @@ import '@/theme/account-social.css'
 
 const route = useRoute()
 const router = useRouter()
-const ar = computed(() => localStorage.getItem('mk_lang') !== 'en')
+const { language: appLanguage } = useAppLanguage()
+const ar = computed(() => appLanguage.value === 'ar')
 const t = (arabic: string, english: string) => ar.value ? arabic : english
 const id = computed(() => route.name === 'SharedNoteThread' ? String(route.params.id ?? '') : '')
 const composeDate = computed(() => typeof route.query.compose === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(route.query.compose) ? route.query.compose : '')

@@ -1,5 +1,6 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useAppLanguage } from '@/composables/useAppLanguage'
 import { onIonViewWillEnter } from '@ionic/vue'
 import { useCalendarDay } from '@/composables/useCalendarDay'
 import { useDayTheme } from '@/composables/useDayTheme'
@@ -8,8 +9,11 @@ import {
   type DailyDates,
 } from '@/services/dailyDates'
 
+const minDate = '2027-01-01'
+const maxDate = '2100-12-31'
+
 function validDate(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  if (value < minDate || value > maxDate || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
 
   const date = new Date(`${value}T00:00:00Z`)
 
@@ -23,14 +27,9 @@ export function useFastingPage() {
   const route = useRoute()
   const router = useRouter()
 
-  const language = ref<'ar' | 'en'>(
-    localStorage.getItem('mk_lang') === 'en' ? 'en' : 'ar',
-  )
+  const { language } = useAppLanguage()
 
   onIonViewWillEnter(() => {
-    language.value =
-      localStorage.getItem('mk_lang') === 'en' ? 'en' : 'ar'
-  
     sessionStorage.setItem('mk_home_return_today', '1')
   })
 
@@ -39,9 +38,7 @@ export function useFastingPage() {
   const dateISO = computed(() => {
     const value = String(route.params.dateISO ?? '')
 
-    return validDate(value) && value >= '2027-01-01'
-      ? value
-      : ''
+    return validDate(value) ? value : ''
   })
 
   const {
@@ -104,24 +101,26 @@ export function useFastingPage() {
 
   const copticDate = computed(() => dates.value?.coptic ?? '')
 
-  const canGoPrevious = computed(
-    () => !!dateISO.value && dateISO.value > '2027-01-01',
-  )
+  const canGoPrevious = computed(() => dateISO.value > minDate)
+  const canGoNext = computed(() => !!dateISO.value && dateISO.value < maxDate)
+
+  function goToDate(iso: string) {
+    if (!validDate(iso) || iso === dateISO.value) return
+
+    // Replace keeps browsing days from filling the back stack.
+    return router.replace({
+      name: 'Fasting',
+      params: { dateISO: iso },
+      query: route.query,
+    })
+  }
 
   function moveDay(offset: number) {
     if (!dateISO.value) return
 
     const date = new Date(`${dateISO.value}T00:00:00Z`)
     date.setUTCDate(date.getUTCDate() + offset)
-
-    const nextISO = date.toISOString().substring(0, 10)
-    if (nextISO < '2027-01-01') return
-
-    // Replace keeps browsing days from filling the back stack.
-    return router.replace({
-      name: 'Fasting',
-      params: { dateISO: nextISO },
-    })
+    return goToDate(date.toISOString().substring(0, 10))
   }
 
   function goHome() {
@@ -140,7 +139,11 @@ export function useFastingPage() {
     datesError,
     gregorianDate,
     copticDate,
+    minDate,
+    maxDate,
     canGoPrevious,
+    canGoNext,
+    goToDate,
     moveDay,
     goHome,
   }

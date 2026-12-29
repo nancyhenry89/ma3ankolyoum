@@ -35,6 +35,10 @@ let busy: Promise<boolean> | null = null
 let paused = false
 let fetchedAt = 0
 
+export function hasLocalAccountProfile() {
+  return owner !== null
+}
+
 function knownKey(qualified: string) {
   const prefix = qualified.slice(0, 2)
   const key = qualified.slice(2)

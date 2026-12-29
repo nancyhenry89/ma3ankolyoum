@@ -81,6 +81,7 @@
 </template>
 
 <script setup lang="ts">
+import { useAppLanguage } from '@/composables/useAppLanguage'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonPage, IonTitle, IonToggle, IonToolbar } from '@ionic/vue'
@@ -96,7 +97,8 @@ import { downloadAccountBackup, lastSyncAt, syncAccount, syncErrorCode, syncStat
 
 const route = useRoute()
 const router = useRouter()
-const ar = computed(() => localStorage.getItem('mk_lang') !== 'en')
+const { language: appLanguage } = useAppLanguage()
+const ar = computed(() => appLanguage.value === 'ar')
 const t = (arabic: string, english: string) => ar.value ? arabic : english
 const busy = ref(false)
 const returning = ref(false)

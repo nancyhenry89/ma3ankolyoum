@@ -6,6 +6,9 @@
             <ion-back-button default-href="/home" />
           </ion-buttons>
           <ion-title>{{ isArabic ? 'الكتاب المقدس' : 'Bible' }}</ion-title>
+          <ion-buttons slot="end">
+            <LanguageSwitch :current-language="lang" />
+          </ion-buttons>
         </ion-toolbar>
   
         <div class="segWrap">
@@ -62,6 +65,7 @@
   </template>
   
   <script setup lang="ts">
+  import LanguageSwitch from '@/components/LanguageSwitch.vue'
   import {
     IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton,
     IonContent, IonSegment, IonSegmentButton, IonLabel,
@@ -69,7 +73,7 @@
   } from '@ionic/vue'
   import { englishBookName } from '@/services/englishBible'
   import { Capacitor } from '@capacitor/core'
-  import { computed, onMounted, ref } from 'vue'
+  import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
   import { useRouter } from 'vue-router'
   import {
   syncBibleOffline,
@@ -314,6 +318,7 @@ function onGroupChange(ev: any) {
     const saved = localStorage.getItem('mk_bible_testament') as Testament | null
     if (saved === 'ot' || saved === 'nt') testament.value = saved
   })
+  onBeforeUnmount(() => window.removeEventListener('mk:lang-changed', syncLang))
   function stChecked(bookKey: string, ch: number) {
   const st = ensureAvState(bookKey)
   return st.checked[ch]

@@ -182,6 +182,7 @@
 </template>
 
 <script setup lang="ts">
+import { useAppLanguage } from '@/composables/useAppLanguage'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonPage, IonTitle, IonToolbar } from '@ionic/vue'
@@ -198,7 +199,8 @@ import '@/theme/account-social.css'
 const route = useRoute()
 const router = useRouter()
 const language = ref<'ar' | 'en'>(localStorage.getItem('mk_lang') === 'en' ? 'en' : 'ar')
-const ar = computed(() => localStorage.getItem('mk_lang') !== 'en')
+const { language: appLanguage } = useAppLanguage()
+const ar = computed(() => appLanguage.value === 'ar')
 const t = (arabic: string, english: string) => ar.value ? arabic : english
 const uid = computed(() => accountUser.value?.uid ?? '')
 const groups = ref<BibleGroup[]>([])

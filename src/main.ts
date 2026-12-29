@@ -25,17 +25,23 @@ import { listenCompetitionAlerts } from '@/services/bibleGroups'
 import { accountUser, initialiseAccounts } from '@/services/accountAuth'
 import { initReminderSystem } from '@/services/reminder'
 import { initReturnReminders, presentReturnReminderChoice } from '@/services/returnReminders'
-initReminderSystem()
-initAppCheckWeb()
-void ensureAnonAuth()
-// ✅ ADD THIS:
+import { hasLocalAccountProfile } from '@/services/accountSync'
 
+initAppCheckWeb()
+const restoreAccountBeforeMount = hasLocalAccountProfile()
+const accountReady = initialiseAccounts()
+if (!restoreAccountBeforeMount) {
+  void accountReady.catch(error => console.warn('Cannot restore account on startup', error))
+}
 
 const app = createApp(App).use(IonicVue).use(router)
-
-const appMounted = router.isReady().then(async () => {
-  await initialiseAccounts().catch(error => console.warn('Cannot restore account on startup', error))
+// An active private profile must be verified before pages read its local data.
+const routerReady = router.isReady()
+const readyToMount = restoreAccountBeforeMount ? Promise.all([routerReady, accountReady]) : routerReady
+const appMounted = readyToMount.then(() => {
   app.mount('#app')
+  window.dispatchEvent(new Event('mk:app-ready'))
+  void ensureAnonAuth()
   if (!Capacitor.isNativePlatform()) {
     watch(accountUser, (user, _, cleanup) => {
       if (!user) return
@@ -51,6 +57,11 @@ const appMounted = router.isReady().then(async () => {
   }
 })
 
+void appMounted.catch(error => {
+  console.error('Cannot open the app', error)
+  window.dispatchEvent(new Event('mk:app-startup-error'))
+})
+if (Capacitor.isNativePlatform()) void initReminderSystem()
 void appMounted.then(initPushNotifications).catch(error => console.error('[PUSH] Init failed:', error))
 void initReturnReminders(async () => {
   await appMounted

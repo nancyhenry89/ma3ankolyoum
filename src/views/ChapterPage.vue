@@ -9,6 +9,9 @@
 </ion-button>
         </ion-buttons>
         <ion-title>{{ headerTitle }}</ion-title>
+        <ion-buttons slot="end">
+          <LanguageSwitch :current-language="language" />
+        </ion-buttons>
       </ion-toolbar>
     </ion-header>
 
@@ -392,6 +395,8 @@
 </template>
 
 <script setup lang="ts">
+import { useAppLanguage } from '@/composables/useAppLanguage'
+import LanguageSwitch from '@/components/LanguageSwitch.vue'
 import {
   IonPage,
   IonContent,
@@ -462,15 +467,13 @@ const chapterSettings = ref(readChapterSettings())
 ========================= */
 const route = useRoute()
 const router = useRouter()
-const language = computed<'ar' | 'en'>(() =>
-  (route.query.lang ?? localStorage.getItem('mk_lang')) === 'en' ? 'en' : 'ar'
-)
+const { language } = useAppLanguage()
 const arabic = computed(() => language.value === 'ar')
 const tr = (ar: string, en: string) => arabic.value ? ar : en
 
 const chapterVars = computed(() => ({
   "--mk-font-scale": String(chapterSettings.value.fontScale || 1),
-  "--mk-verse-font": arabic.value ? chapterSettings.value.verseFont || verseFonts[0].value : 'var(--mk-ui-font)',
+  "--mk-verse-font": arabic.value ? chapterSettings.value.verseFont || verseFonts[0].value : 'var(--mk-english-reading-font)',
 }))
 
 
@@ -1428,8 +1431,8 @@ onMounted(async () => {
 }
 .chapter[lang="en"] .txt {
   font-size: calc(20px * var(--mk-font-scale));
-  font-weight: 400;
-  line-height: 1.7;
+  font-weight: 450;
+  line-height: 1.75;
   overflow-wrap: anywhere;
 }
 

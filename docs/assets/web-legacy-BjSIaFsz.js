@@ -1,0 +1,1 @@
+System.register(["./index-legacy-BXPS_PjT.js"],function(e,n){"use strict";var r;return{setters:[e=>{r=e.c4}],execute:function(){e("AppLauncherWeb",class extends r{async canOpenUrl(e){return{value:!0}}async openUrl(e){return window.open(e.url,"_blank"),{completed:!0}}})}}});

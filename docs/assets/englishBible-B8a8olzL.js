@@ -1,0 +1,1 @@
+function r(e){return e.replace(/^(\d)(?=\D)/,"$1 ").replace(/([a-z])([A-Z])/g,"$1 $2")}function i(...e){for(const n of e){if(typeof n!="string")continue;const t=n.trim();if(t&&!new RegExp("\\p{Script=Arabic}","u").test(t))return t}return""}export{r as a,i as e};

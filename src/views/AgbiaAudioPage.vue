@@ -32,6 +32,7 @@
   </template>
   
   <script setup lang="ts">
+  import { useAppLanguage } from '@/composables/useAppLanguage'
   import {
     IonPage, IonHeader, IonToolbar, IonTitle,
     IonButtons, IonBackButton, IonContent, onIonViewWillLeave
@@ -46,7 +47,7 @@
   
   const dateISO = computed(() => String(route.params.date || '').substring(0, 10))
   
-  const language = computed(() => (route.query.lang ?? localStorage.getItem('mk_lang')) === 'en' ? 'en' : 'ar')
+  const { language } = useAppLanguage()
 
   const loading = ref(true)
   const rowFound = ref(false)

@@ -7,7 +7,7 @@ import {
 import { shallowRef } from 'vue'
 import { removeCompetitionDevice } from '@/utils/pushNotifications'
 import { auth, ensureAnonAuth, pendingGuestSignIn } from '@/lib/firebase'
-import { activateProfile, setSyncPaused, startAccountSync, syncAccount } from '@/services/accountSync'
+import { activateProfile, hasLocalAccountProfile, setSyncPaused, startAccountSync, syncAccount } from '@/services/accountSync'
 
 export type LoginProvider = 'google' | 'apple'
 export const accountUser = shallowRef<User | null>(null)
@@ -23,11 +23,16 @@ function accountOf(user: User | null) {
 }
 
 export async function initialiseAccounts() {
-  if (!accountsEnabled) return
+  const hadLocalAccount = hasLocalAccountProfile()
+  if (!accountsEnabled && !hadLocalAccount) return
+
   await auth.authStateReady()
   const current = accountOf(auth.currentUser)
   await activateProfile(current?.uid ?? null)
+  if (!accountsEnabled) return
+
   accountUser.value = current
+  if (current && !hadLocalAccount) window.dispatchEvent(new Event('mk:account-restored'))
   onIdTokenChanged(auth, user => {
     if (accountUser.value?.uid === user?.uid) accountUser.value = accountOf(user)
   })
