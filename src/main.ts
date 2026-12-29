@@ -24,6 +24,7 @@ import { Capacitor } from '@capacitor/core'
 import { listenCompetitionAlerts } from '@/services/bibleGroups'
 import { accountUser, initialiseAccounts } from '@/services/accountAuth'
 import { initReminderSystem } from '@/services/reminder'
+import { initReturnReminders, presentReturnReminderChoice } from '@/services/returnReminders'
 initReminderSystem()
 initAppCheckWeb()
 void ensureAnonAuth()
@@ -32,7 +33,7 @@ void ensureAnonAuth()
 
 const app = createApp(App).use(IonicVue).use(router)
 
-router.isReady().then(async () => {
+const appMounted = router.isReady().then(async () => {
   await initialiseAccounts().catch(error => console.warn('Cannot restore account on startup', error))
   app.mount('#app')
   if (!Capacitor.isNativePlatform()) {
@@ -48,12 +49,14 @@ router.isReady().then(async () => {
       }))
     }, { immediate: true })
   }
-  try {
-    await initPushNotifications()
-  } catch (err) {
-    console.error('[PUSH] Init failed:', err)
-  }
 })
+
+void appMounted.then(initPushNotifications).catch(error => console.error('[PUSH] Init failed:', error))
+void initReturnReminders(async () => {
+  await appMounted
+  await router.push({ path: '/tabs/home' })
+  await presentReturnReminderChoice()
+}).catch(error => console.warn('Could not initialize return reminders', error))
 
 // ✅ Android hardware back
 CapApp.addListener('backButton', ({ canGoBack }) => {

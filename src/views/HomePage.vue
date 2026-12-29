@@ -520,11 +520,11 @@
             </button>
 
             <div v-if="is2027Home" class="mini-card liturgy-quote">
-              <div class="liturgy-quote-title">{{ ui.liturgy }}</div>
+              <div class="mini-head">{{ ui.liturgy }}</div>
               <figure v-if="liturgyQuote">
                 <span class="liturgy-quote-mark" aria-hidden="true">“</span>
                 <blockquote class="mini-body daily-quote">{{ liturgyQuote }}</blockquote>
-                <figcaption v-if="liturgyQuoteAuthor">{{ liturgyQuoteAuthor }}</figcaption>
+                <figcaption v-if="liturgyQuoteAuthor" class="mini-author">{{ liturgyQuoteAuthor }}</figcaption>
               </figure>
               <p v-else class="mini-body emptyMsg">{{ ui.noLiturgyQuote }}</p>
             </div>
@@ -681,11 +681,19 @@
           <div class="day-export-columns">
             <div>
               <section v-if="hasStory"><h2>{{ ui.story }}</h2><div v-html="storyHtml"></div></section>
-              <section v-if="hasReflection"><h2>{{ ui.reflection }}</h2><div v-html="reflectionHtml"></div></section>
               <section v-if="hasTraining">
                 <h2>{{ ui.training }}</h2><p>{{ training }}</p>
               </section>
               <section v-if="hasAnnouncement"><div v-html="announcementHtml"></div></section>
+              <section v-if="exportCopticWords.length">
+                <h2>{{ isArabic ? 'لغتنا القبطية' : 'Our Coptic Language' }}</h2>
+                <ul><li v-for="(word, index) in exportCopticWords" :key="index">{{ word.coptic }} · {{ word.meaning }}</li></ul>
+              </section>
+              <section v-if="is2027Home && calendarDay?.fastingStatus">
+                <h2>{{ isArabic ? 'الصوم والأعياد' : 'Fasting and feasts' }}</h2>
+                <p>{{ calendarDay.fastingName[lang] || (calendarDay.fastingStatus === 'fasting'
+                  ? (isArabic ? 'صوم' : 'Fasting') : (isArabic ? 'لا يوجد صوم' : 'No fast')) }}</p>
+              </section>
             </div>
             <div>
               <section v-if="hasVerse"><h2>{{ ui.verse }}</h2><p>{{ verseText }} {{ verseRef }}</p></section>
@@ -699,15 +707,7 @@
                 <p>{{ is2027Home ? liturgyQuote : agbia }}</p>
                 <p>{{ is2027Home ? liturgyQuoteAuthor : agbia_author }}</p>
               </section>
-              <section v-if="exportCopticWords.length">
-                <h2>{{ isArabic ? 'لغتنا القبطية' : 'Our Coptic Language' }}</h2>
-                <ul><li v-for="(word, index) in exportCopticWords" :key="index">{{ word.coptic }} · {{ word.meaning }}</li></ul>
-              </section>
-              <section v-if="is2027Home && calendarDay?.fastingStatus">
-                <h2>{{ isArabic ? 'الصوم والأعياد' : 'Fasting and feasts' }}</h2>
-                <p>{{ calendarDay.fastingName[lang] || (calendarDay.fastingStatus === 'fasting'
-                  ? (isArabic ? 'صوم' : 'Fasting') : (isArabic ? 'لا يوجد صوم' : 'No fast')) }}</p>
-              </section>
+              <section v-if="hasReflection"><h2>{{ ui.reflection }}</h2><div v-html="reflectionHtml"></div></section>
               <section v-if="oc_title || oc_sub_title || oc_content">
                 <h2 v-if="oc_title">{{ oc_title }}</h2><p>{{ oc_sub_title }}</p><p>{{ oc_content }}</p>
               </section>
@@ -810,6 +810,24 @@
             </ion-button>
           </template>
 
+          <div class="settingsRow">
+            <div>
+              <div class="settingsLabel">{{ isArabic ? 'تذكيرات العودة' : 'Return reminders' }}</div>
+              <div class="return-reminder-hint">
+                {{ returnRemindersAvailable
+                  ? (isArabic ? 'بعد ٣ أيام ثم أسبوع، وبعدها كل شهر.' : 'After 3 days, a week, then monthly.')
+                  : (isArabic ? 'متاحة في تطبيق الهاتف.' : 'Available in the mobile app.') }}
+              </div>
+            </div>
+            <ion-toggle :checked="returnRemindersEnabled" :disabled="!returnRemindersAvailable || savingReturnReminder"
+              :aria-label="isArabic ? 'تذكيرات العودة' : 'Return reminders'" @ionChange="onReturnReminderToggle" />
+          </div>
+          <p v-if="returnReminderError" class="return-reminder-hint" role="alert">{{ returnReminderError }}</p>
+          <ion-button v-if="returnReminderPreview && returnRemindersEnabled" fill="outline" expand="block"
+            @click="presentReturnReminderChoice()">
+            {{ isArabic ? 'معاينة اختيار التذكيرات' : 'Preview reminder choices' }}
+          </ion-button>
+
           <div class="hint">{{ ui.settingsHint }}</div>
         </ion-content>
       </ion-modal>
@@ -909,6 +927,10 @@ import {
 import DailyContentImage from '@/components/DailyContentImage.vue'
 import { englishBookName } from '@/services/englishBible'
 import { accountUser, showAccountEntry } from '@/services/accountAuth'
+import {
+  presentReturnReminderChoice, returnReminderPreview, returnRemindersAvailable, returnRemindersEnabled,
+  setReturnReminders,
+} from '@/services/returnReminders'
 import { getBibleChapter } from '@/services/bibleOffline'
 import { HOME_HELP_VIDEOS } from '@/config/homeHelp'
 import { DAILY_SOURCES, getDailySource } from '@/config/dailySources'
@@ -1143,6 +1165,24 @@ const allowFuture = computed(() => route.query.debugFuture === '1')
 
 // ====== Settings modal ======
 const showSettings = ref(false)
+const savingReturnReminder = ref(false)
+const returnReminderError = ref('')
+
+async function onReturnReminderToggle(event: CustomEvent<{ checked: boolean }>) {
+  const toggle = event.target as HTMLIonToggleElement
+  savingReturnReminder.value = true
+  returnReminderError.value = ''
+  try {
+    if (!await setReturnReminders(event.detail.checked)) {
+      returnReminderError.value = isArabic.value ? 'يُرجى السماح بالإشعارات من إعدادات الهاتف.' : 'Allow notifications in your phone settings.'
+    }
+  } catch {
+    returnReminderError.value = isArabic.value ? 'تعذّر تحديث تذكيرات العودة.' : 'Could not update return reminders.'
+  } finally {
+    toggle.checked = returnRemindersEnabled.value
+    savingReturnReminder.value = false
+  }
+}
 const showTrackingCircle = ref(localStorage.getItem('mk_show_reading_circle') !== '0')
 watch(showTrackingCircle, value => localStorage.setItem('mk_show_reading_circle', value ? '1' : '0'))
 const showHomeHelp = ref(false)
@@ -2490,6 +2530,7 @@ onMounted(async () => {
 .day-export h2 { margin-bottom: 8px; font-size: 31px; font-weight: 850; color: #135853; }
 .day-export footer { text-align: center; color: #385653; font-size: 18px; }
 .home-info { --color: var(--mk-accent); margin-block: 0 2px; }
+.return-reminder-hint { font-size: .86rem; line-height: 1.55; opacity: .75; }
 .row.single-reading { grid-template-columns: minmax(0, 1fr); }
 .agpeya-audio-row {
   position: relative;
@@ -3205,16 +3246,6 @@ onMounted(async () => {
     font-size:20px
   }
 
-  .home .mini-card.liturgy-quote {
-    background: transparent;
-    border: 0;
-    box-shadow: none;
-    padding-inline: 8px;
-  }
-  .liturgy-quote-title {
-    color: var(--mk-text);
-    font: 800 calc(18px * var(--mk-fontScale))/1.4 var(--mk-ui-font);
-  }
   .liturgy-quote figure { margin: 6px 0 0; }
   .liturgy-quote-mark {
     display: block;
@@ -3225,15 +3256,12 @@ onMounted(async () => {
   .home .daily-quote {
     margin: 0;
     padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
     text-align: center;
     white-space: pre-line;
     font-weight: 500;
-  }
-  .liturgy-quote figcaption {
-    margin-top: 9px;
-    color: var(--mk-text);
-    font: 650 .875rem/1.6 var(--mk-ui-font);
-    opacity: .72;
   }
   
 .text.alignRight {

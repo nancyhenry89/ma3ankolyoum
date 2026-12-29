@@ -5,9 +5,7 @@
       :dir="language === 'ar' ? 'rtl' : 'ltr'"
       @click="emit('open', dateISO)"
     >
-      <span class="fasting-card__icon" aria-hidden="true">
-        {{ matchingDay?.fastingStatus === 'non-fasting' ? '☀️' : '🌿' }}
-      </span>
+      <FastingStatusIcon :status="loading || error ? null : matchingDay?.fastingStatus ?? null" />
   
       <span class="fasting-card__body">
         <span class="fasting-card__title">{{ statusText }}</span>
@@ -17,13 +15,14 @@
         </span>
       </span>
   
-      <span class="fasting-card__arrow" aria-hidden="true">
-        {{ language === 'ar' ? '←' : '→' }}
-      </span>
+      <span class="fasting-card__arrow" aria-hidden="true"><IonIcon :icon="language === 'ar' ? chevronBackOutline : chevronForwardOutline" /></span>
     </button>
   </template>
   <script setup lang="ts">
   import { computed } from 'vue'
+  import { IonIcon } from '@ionic/vue'
+  import { chevronBackOutline, chevronForwardOutline } from 'ionicons/icons'
+  import FastingStatusIcon from '@/components/fasting/FastingStatusIcon.vue'
   import type { CalendarDay } from '@/config/calendar'
   
   const props = withDefaults(
@@ -101,18 +100,6 @@ case 'non-fasting':
     text-align: start;
     cursor: pointer;
     transition: transform 150ms ease, box-shadow 150ms ease;
-  }
-  
-  .fasting-card__icon {
-    display: grid;
-    place-items: center;
-    flex: 0 0 60px;
-    height: 60px;
-    border: 1px solid var(--day-border, #d8e8e9);
-    border-radius: 20px;
-    background: var(--day-surface, #fff);
-    font-size: 30px;
-    line-height: 1;
   }
   
   .fasting-card__body {

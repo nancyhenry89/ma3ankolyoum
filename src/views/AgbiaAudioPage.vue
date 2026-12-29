@@ -16,21 +16,12 @@
           <div v-if="loading" class="hint">{{ language === 'en' ? 'Loading…' : 'جاري تحميل البيانات...' }}</div>
           <div v-else-if="!rowFound" class="hint">{{ language === 'en' ? 'No audio for this day.' : 'لا يوجد بيانات لهذا اليوم.' }}</div>
   
-          <div v-else class="list">
+          <div v-else ref="audioList" class="list">
             <div v-for="p in prayers" :key="p.key" class="item" :class="{ off: !p.src }">
               <div class="title">{{ p.title }}</div>
   
-              <div v-if="p.src" class="playerWrap">
-                <audio
-  controls
-  preload="none"
-  :src="p.src"
-  style="width:100%"
-  @play="onAudioPlay"
-/>
-
-                <div class="file" v-if="p.fileName">{{ p.fileName }}</div>
-              </div>
+              <AgpeyaAudioPlayer v-if="p.src" :key="p.src" :src="p.src" :title="p.title"
+                :language="language" @play="onAudioPlay" />
   
               <div v-else class="unavailable">{{ language === 'en' ? 'Unavailable' : 'غير متاح' }}</div>
             </div>
@@ -43,12 +34,13 @@
   <script setup lang="ts">
   import {
     IonPage, IonHeader, IonToolbar, IonTitle,
-    IonButtons, IonBackButton, IonContent
+    IonButtons, IonBackButton, IonContent, onIonViewWillLeave
   } from '@ionic/vue'
   import { computed, ref, watch } from 'vue'
   import { useRoute } from 'vue-router'
   import Papa from 'papaparse'
   import { getDailySource } from '@/config/dailySources'
+  import AgpeyaAudioPlayer from '@/components/AgpeyaAudioPlayer.vue'
   
   const route = useRoute()
   
@@ -59,6 +51,8 @@
   const loading = ref(true)
   const rowFound = ref(false)
   const dayRow = ref<Record<string, any> | null>(null)
+  const audioList = ref<HTMLElement | null>(null)
+  onIonViewWillLeave(() => audioList.value?.querySelectorAll('audio').forEach(audio => audio.pause()))
     const audioFiles = import.meta.glob('/src/**/*.mp3', {
   eager: true,
   as: 'url'
@@ -76,8 +70,7 @@ function toAudioUrl(cell: any): string {
   if (/^https?:\/\//i.test(v)) return v
   return audioMap[v] || ''
 }
-function onAudioPlay(e: Event) {
-  const current = e.target as HTMLAudioElement
+function onAudioPlay(current: HTMLAudioElement) {
   const audios = document.querySelectorAll('audio')
 
   audios.forEach(a => {
@@ -99,15 +92,6 @@ function onAudioPlay(e: Event) {
   
 
   
-  function fileNameFromUrl(u: string) {
-    try {
-      const url = new URL(u)
-      return decodeURIComponent(url.pathname.split('/').pop() || '')
-    } catch {
-      return ''
-    }
-  }
-  
   const PRAYERS = [
     { key: 'baker', ar: 'صلاة باكر', en: 'Morning Prayer' },
     { key: 'third', ar: 'صلاة الساعة الثالثة', en: 'Third Hour' },
@@ -126,7 +110,6 @@ function onAudioPlay(e: Event) {
         key: p.key,
         title: p[language.value],
         src,
-        fileName: src ? fileNameFromUrl(src) : ''
       }
     })
   })
@@ -221,20 +204,6 @@ function onAudioPlay(e: Event) {
 
     }
     
-    /* Audio */
-    .playerWrap{
-      margin-top: 6px;
-    }
-    
-    /* File name */
-    .file{
-      margin-top: 6px;
-      font-size: 12px;
-      opacity: 0.7;
-      text-align: center;
-      display: none;
-    }
-    
     /* Unavailable */
     .item.off{
       background: rgba(0,0,0,0.03);
@@ -246,16 +215,9 @@ function onAudioPlay(e: Event) {
       padding: 10px 0;
     }
     
-    /* Audio element */
-    audio{
-      width: 100%;
-    }
-    
     /* RTL polish */
     .title,
-    .unavailable,
-    .file{
+    .unavailable{
       direction: rtl;
     }
     </style>
-    

@@ -61,16 +61,10 @@ function openFasting(dateISO: string) {
   }
 
   .daily-cards--pair :deep(.fasting-card) {
+    --fasting-icon-size: 32px;
     gap: 0.4rem;
     min-height: 82px;
     padding: 0.6rem;
-  }
-
-  .daily-cards--pair :deep(.fasting-card__icon) {
-    flex-basis: 32px;
-    height: 32px;
-    border-radius: 10px;
-    font-size: 18px;
   }
 
   .daily-cards--pair :deep(.fasting-card__arrow) {

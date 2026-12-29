@@ -1,9 +1,7 @@
 <template>
     <div class="fasting-details" :dir="arabic ? 'rtl' : 'ltr'">
       <section class="occasion">
-        <span class="occasion__icon" aria-hidden="true">
-          {{ day.fastingStatus === 'fasting' ? '🌿' : '☀️' }}
-        </span>
+        <FastingStatusIcon :status="day.fastingStatus" />
   
         <h2>{{ statusText }}</h2>
         <p v-if="day.fastingName[language]">
@@ -14,7 +12,7 @@
       <section class="details-card">
         <template v-if="day.fastingStatus === 'fasting'">
           <div class="detail-row">
-            <span>{{ arabic ? 'الانقطاع' : 'Abstinence' }} 🚫</span>
+            <span>{{ arabic ? 'الانقطاع' : 'Abstinence' }}</span>
             <strong>
               {{
                 yesNo(
@@ -27,7 +25,7 @@
           </div>
   
           <div class="detail-row">
-            <span>{{ arabic ? 'السمك' : 'Fish' }} 🐟</span>
+            <span>{{ arabic ? 'السمك' : 'Fish' }}</span>
             <strong>
               {{
                 yesNo(
@@ -41,7 +39,7 @@
         </template>
   
         <div class="detail-row">
-          <span>{{ arabic ? 'نغمة الصلاة' : 'Prayer tune' }} 🎶</span>
+          <span>{{ arabic ? 'نغمة الصلاة' : 'Prayer tune' }}</span>
           <strong>{{ day.prayerTune[language] || unavailable }}</strong>
         </div>
       </section>
@@ -59,6 +57,7 @@
   
   <script setup lang="ts">
   import DailyContentImage from '@/components/DailyContentImage.vue'
+  import FastingStatusIcon from '@/components/fasting/FastingStatusIcon.vue'
   import { computed } from 'vue'
   import type { CalendarDay } from '@/config/calendar'
   
@@ -102,19 +101,9 @@
   }
   
   .occasion {
+    --fasting-icon-size: 76px;
     padding: 24px 16px;
     text-align: center;
-  }
-  
-  .occasion__icon {
-    display: inline-grid;
-    place-items: center;
-    width: 88px;
-    height: 88px;
-    border-radius: 30px;
-    background: var(--day-surface);
-    box-shadow: 0 8px 24px rgba(24, 42, 68, 0.06);
-    font-size: 44px;
   }
   
   .occasion h2 {
