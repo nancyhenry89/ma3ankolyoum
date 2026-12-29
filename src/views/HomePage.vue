@@ -480,38 +480,28 @@
           <!-- =========================
                BIBLE + AGPEYA
           ========================== -->
-          <div class="row" :class="{ 'single-reading': !isArabic && !is2027Home }" v-if="!isLoading && !noData">
+          <div class="row" v-if="!isLoading && !noData">
             <!-- Bible card -->
             <button
               class="mini-card mini-click"
               type="button"
               @click="openChapter()"
-              :disabled="!hasBible || (!isArabic && !is2027Home)"
-              :class="{ disabledCard: !hasBible || (!isArabic && !is2027Home) }"
+              :disabled="!hasBible"
+              :class="{ disabledCard: !hasBible }"
             >
               <div class="mini-head mini-head-row">
                 <span>{{ ui.bible }}</span>
 
-                <ion-button
-                  v-if="isArabic"
-                  class="audioBtn mkNoCapture"
-                  fill="clear"
-                  size="small"
-                  aria-label="عرض الإصحاح"
-                >
-                  <IonIcon :icon="bookOutline" />
-                </ion-button>
+                <IonIcon class="bible-card-icon mkNoCapture" :icon="bookOutline" aria-hidden="true" />
               </div>
 
               <template v-if="hasBible">
                 <div class="mini-sub bible-pill">{{ previewLabel || bibleLabel }}</div>
 
-                <template v-if="isArabic || is2027Home">
-                  <div class="mini-title">{{ previewTitle }}</div>
-                  <ul class="mini-list">
-                    <li v-for="(item, i) in previewSections" :key="i">{{ item }}</li>
-                  </ul>
-                </template>
+                <div v-if="previewTitle" class="mini-title">{{ previewTitle }}</div>
+                <ul v-if="previewSections.length" class="mini-list">
+                  <li v-for="(item, i) in previewSections" :key="i">{{ item }}</li>
+                </ul>
               </template>
 
               <p v-else class="mini-body alignRight emptyMsg">
@@ -530,17 +520,17 @@
             </div>
 
             <!-- Agpeya card -->
-            <div v-else-if="isArabic" class="mini-card">
+            <div v-else class="mini-card">
               <div class="mini-head mini-head-row">
                 <span>{{ ui.agbia }}</span>
 
                 <ion-button
-                  v-if="isArabic"
+                  v-if="isArabic || hasAnyAgbiaAudio"
                   class="audioBtn mkNoCapture"
                   fill="clear"
                   size="small"
                   @click.stop="openAgbiaAudio()"
-                  aria-label="صوت الأجبية"
+                  :aria-label="isArabic ? 'صوت الأجبية' : 'Agpeya audio'"
                 >
                   <IonIcon :icon="volumeHighOutline" :class="{ dimIcon: !hasAnyAgbiaAudio }" />
                 </ion-button>
@@ -559,13 +549,13 @@
             </div>
           </div>
 
-          <div class="row" :class="{ 'single-reading': !isArabic && !is2027Home }" v-else-if="isLoading">
+          <div class="row" v-else-if="isLoading">
             <div class="mini-card">
               <div class="mini-head skeleton" style="height: 44px; width: 100%"></div>
               <div class="skeleton-line"></div>
               <div class="skeleton-line short"></div>
             </div>
-            <div v-if="isArabic || is2027Home" class="mini-card">
+            <div class="mini-card">
               <div class="mini-head skeleton" style="height: 44px; width: 100%"></div>
               <div class="skeleton-line"></div>
               <div class="skeleton-line short"></div>
@@ -702,7 +692,7 @@
                 <p>{{ previewLabel || bibleLabel }} · {{ previewTitle }}</p>
                 <ul v-if="previewSections.length"><li v-for="(item, index) in previewSections" :key="index">{{ item }}</li></ul>
               </section>
-              <section v-if="is2027Home ? liturgyQuote : isArabic && agbia">
+              <section v-if="is2027Home ? liturgyQuote : agbia">
                 <h2>{{ is2027Home ? ui.liturgy : ui.agbia }}</h2>
                 <p>{{ is2027Home ? liturgyQuote : agbia }}</p>
                 <p>{{ is2027Home ? liturgyQuoteAuthor : agbia_author }}</p>
@@ -925,7 +915,8 @@ import {
   IonIcon
 } from '@ionic/vue'
 import DailyContentImage from '@/components/DailyContentImage.vue'
-import { englishBookName } from '@/services/englishBible'
+import { englishBibleLabel, englishBookName } from '@/services/englishBible'
+import { BOOKS } from '@/data/bibleBooks'
 import { accountUser, showAccountEntry } from '@/services/accountAuth'
 import {
   presentReturnReminderChoice, returnReminderPreview, returnRemindersAvailable, returnRemindersEnabled,
@@ -1820,8 +1811,8 @@ async function shareAsText() {
     if (liturgyQuoteAuthor.value) lines.push(liturgyQuoteAuthor.value)
   }
 
-  if (!is2027Home.value && isArabic.value && agbia.value) {
-    lines.push('\nالأجبية:')
+  if (!is2027Home.value && agbia.value) {
+    lines.push(`\n${ui.value.agbia}`)
     lines.push(agbia.value)
     if (agbia_author.value) lines.push(`(${agbia_author.value})`)
   }
@@ -1952,12 +1943,13 @@ const bibleFromSheet = ref(false)
 const bibleIsEmptyFromSheet = ref(false)
 
 const bookNameMapAr: Record<string, string> = { Matthew: 'متى' }
-const bookNameMapEn: Record<string, string> = { Matthew: 'Matthew' }
 
 function getBookName(key: string) {
   const k = (key || '').trim()
   if (!k) return ''
-  return isArabic.value ? (bookNameMapAr[k] || k) : (bookNameMapEn[k] || englishBookName(k))
+  if (isArabic.value) return bookNameMapAr[k] || k
+  const book = BOOKS.find(item => item.slug === k.toLowerCase())
+  return englishBookName(book?.key ?? k)
 }
 
 const bibleLabel = computed(() => {
@@ -1965,14 +1957,6 @@ const bibleLabel = computed(() => {
   const ch = bibleChapter.value || 1
   const name = getBookName(key)
   return name ? `${name} ${ch}` : ''
-})
-
-const bookDisplayName = computed(() => {
-  const p = chapterPreview.value
-  if (!p) return '' // no fallback names from code
-  return isArabic.value
-    ? String(p.bookName || '').trim()
-    : String(p.bookNameEn || '').trim()
 })
 
 const previewLabel = computed(() => {
@@ -1987,11 +1971,14 @@ const previewLabel = computed(() => {
 })
 
 
-const previewTitle = computed(() => chapterPreview.value?.chapterTitle || bibleTitle.value)
+const previewTitle = computed(() => isArabic.value
+  ? chapterPreview.value?.chapterTitle || bibleTitle.value
+  : englishBibleLabel(chapterPreview.value?.chapterTitle, bibleTitle.value))
 
 const previewSections = computed(() => {
   const list = chapterPreview.value?.sections?.map(s => s.title).filter(Boolean) || []
-  return list.length ? list : bibleItems.value
+  const items = list.length ? list : bibleItems.value
+  return isArabic.value ? items : items.filter(item => englishBibleLabel(item))
 })
 
 let previewRequest = 0
@@ -2001,17 +1988,18 @@ async function loadChapterPreview(bookKey: string, chapter: number) {
   const date = selectedDateISO.value
   chapterPreview.value = null
   try {
-    const slug = String(bookKey || 'Matthew').toLowerCase()
-    if (language === 'en' && !is2027Home.value) return
+    const slug = String(bookKey || 'Matthew').trim().toLowerCase()
     const json = await getBibleChapter(slug, chapter, language)
     if (request !== previewRequest || date !== selectedDateISO.value || language !== lang.value) return
 
     chapterPreview.value = {
       bookName: String(json.bookName || ''),
-      bookNameEn: String(json.bookNameEn || (language === 'en' ? json.bookName : '') || ''),
+      bookNameEn: englishBibleLabel(json.bookNameEn, json.bookName),
       chapter: Number(json.chapter || chapter),
-      chapterTitle: String(json.chapterTitle || ''),
-      sections: (json.sections || []).map((section: { title?: string }) => ({ title: String(section.title || '') }))
+      chapterTitle: language === 'en' ? englishBibleLabel(json.chapterTitleEn, json.chapterTitle) : String(json.chapterTitle || ''),
+      sections: (json.sections || []).map((section: { title?: string; titleEn?: string }) => ({
+        title: language === 'en' ? englishBibleLabel(section.titleEn, section.title) : String(section.title || ''),
+      })),
     }
   } catch (error) {
     console.error('Failed to load chapter preview', error)
@@ -2272,8 +2260,8 @@ oc_sub_title.value = pick(row, 'oc_sub_title', 'occasions_sub_title', 'occasion_
   }
 
   // Agbia
-  agbia.value = pick(row, 'agbia')
-  agbia_author.value = pick(row, 'agbia_author', 'agbiaauthor', 'agbia_author_name', 'agbia_author_ar')
+  agbia.value = pick(row, 'agbia', 'agpeya')
+  agbia_author.value = pick(row, 'agbia_author', 'agpeya_author', 'agbiaauthor', 'agbia_author_name', 'agbia_author_ar')
 
   agbia_baker.value  = pick(row, 'baker', 'agbia_baker')
   agbia_third.value  = pick(row, 'third', 'agbia_third')
@@ -2431,9 +2419,9 @@ async function loadByDate(dateISO: string) {
 
 // ===== Navigation =====
 function openChapter() {
-  if (!hasBible.value || (!isArabic.value && !is2027Home.value)) return
+  if (!hasBible.value) return
 
-  const bookKey = bibleBookKey.value || "Matthew"
+  const bookKey = bibleBookKey.value.trim() || "Matthew"
   const ch = bibleChapter.value || 1
 
   router.push({
@@ -2531,7 +2519,7 @@ onMounted(async () => {
 .day-export footer { text-align: center; color: #385653; font-size: 18px; }
 .home-info { --color: var(--mk-accent); margin-block: 0 2px; }
 .return-reminder-hint { font-size: .86rem; line-height: 1.55; opacity: .75; }
-.row.single-reading { grid-template-columns: minmax(0, 1fr); }
+.bible-card-icon { font-size: 1.15rem; }
 .agpeya-audio-row {
   position: relative;
   display: grid;

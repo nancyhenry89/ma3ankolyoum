@@ -10,7 +10,7 @@
           <ion-title>{{ ui.title }}</ion-title>
   
           <ion-buttons slot="end">
-            <ion-button fill="clear" class="mkNoCapture" @click="downloadStatsImage" :title="ui.downloadImage">
+            <ion-button fill="clear" class="mkNoCapture" :disabled="downloadingStatsImage" @click="downloadStatsImage" :title="ui.downloadImage">
               <span class="iconBtn">⬇︎</span>
             </ion-button>
   
@@ -26,58 +26,6 @@
       </ion-header>
   
       <ion-content class="ion-padding">
-        <!-- ✅ ShareShot (painted but invisible) to avoid empty images -->
-        <div class="shareShotWrap mkNoCapture" aria-hidden="true">
-          <div class="shareShot" ref="shotRef">
-            <div class="shotTop">
-              <div class="shotTitle">{{ ui.statsTitle }}</div>
-              <div class="shotDate">{{ formatISO(effectiveTodayISO) }}</div>
-            </div>
-  
-            <div class="shotGrid">
-              <div class="shotBox shotBox--morn">
-                <div class="shotBoxTitle">{{ ui.morningTitle }}</div>
-                <div class="shotRow"><span>{{ ui.last7 }}</span><b>{{ morningLast7 }}</b></div>
-                <div class="shotRow"><span>{{ ui.thisMonth }}</span><b>{{ morningThisMonth }}</b></div>
-                <div class="shotRow"><span>{{ ui.thisYear }}</span><b>{{ morningThisYear }}</b></div>
-              </div>
-  
-              <div class="shotBox shotBox--bible">
-                <div class="shotBoxTitle">{{ ui.bibleTitle }}</div>
-                <div class="shotRow"><span>{{ ui.last7 }}</span><b>{{ bibleLast7 }}</b></div>
-                <div class="shotRow"><span>{{ ui.thisMonth }}</span><b>{{ bibleThisMonth }}</b></div>
-                <div class="shotRow"><span>{{ ui.thisYear }}</span><b>{{ bibleThisYear }}</b></div>
-              </div>
-  
-              <div class="shotBox shotBox--sleep">
-                <div class="shotBoxTitle">{{ ui.sleepTitle }}</div>
-                <div class="shotRow"><span>{{ ui.last7 }}</span><b>{{ sleepLast7 }}</b></div>
-                <div class="shotRow"><span>{{ ui.thisMonth }}</span><b>{{ sleepThisMonth }}</b></div>
-                <div class="shotRow"><span>{{ ui.thisYear }}</span><b>{{ sleepThisYear }}</b></div>
-              </div>
-  
-              <div class="shotBox shotBox--comm">
-                <div class="shotBoxTitle">{{ ui.communionTitle }}</div>
-                <div class="shotRow"><span>{{ ui.last }}</span><b>{{ lastCommunionLabel }}</b></div>
-                <div class="shotRow"><span>{{ ui.thisMonth }}</span><b>{{ communionThisMonth }}</b></div>
-                <div class="shotRow"><span>{{ ui.thisYear }}</span><b>{{ communionThisYear }}</b></div>
-              </div>
-  
-              <div class="shotBox shotBox--conf">
-                <div class="shotBoxTitle">{{ ui.confessionTitle }}</div>
-                <div class="shotRow"><span>{{ ui.last }}</span><b>{{ lastConfessionLabel }}</b></div>
-                <div class="shotRow"><span>{{ ui.thisMonth }}</span><b>{{ confessionThisMonth }}</b></div>
-                <div class="shotRow"><span>{{ ui.thisYear }}</span><b>{{ confessionThisYear }}</b></div>
-              </div>
-            </div>
-  
-            <div class="shotFooter">
-              <span>{{ isArabic ? "معًا كل يوم" : "Together Every Day" }}</span>
-              <span class="shotSmall">{{ isArabic ? "ملخص النوتة الروحية" : "Spiritual Notes Summary" }}</span>
-            </div>
-          </div>
-        </div>
-  
         <!-- Debug Notes: ?debugNote=1 -->
         <div v-if="isDebugNote" class="dbgCard">
           <div class="dbgTop">
@@ -149,7 +97,7 @@
   
           <div class="shareHintRow mkNoCapture">
             <div class="miniNote">{{ ui.shareHint }}</div>
-            <ion-button size="small" fill="clear" class="mkNoCapture" @click="downloadStatsImage" :title="ui.downloadImage">
+            <ion-button size="small" fill="clear" class="mkNoCapture" :disabled="downloadingStatsImage" @click="downloadStatsImage" :title="ui.downloadImage">
               <span class="iconBtn">ᯓ➤</span>
             </ion-button>
           </div>
@@ -241,7 +189,7 @@
   } from "@ionic/vue";
   import { onBeforeUnmount, computed, onMounted, ref, watch } from "vue";
   import { useRoute } from "vue-router";
-  import html2canvas from "html2canvas";
+  import { renderSpiritualNotesImage } from "@/utils/spiritualNotesImage";
   import { Capacitor } from "@capacitor/core";
   import { Filesystem, Directory } from "@capacitor/filesystem";
   import { Share } from "@capacitor/share";
@@ -625,68 +573,72 @@
     }
   }
   
-  /** ✅ capture using shotRef (painted) */
-  const shotRef = ref<HTMLElement | null>(null);
-  
-  function sleep(ms: number) {
-    return new Promise((r) => setTimeout(r, ms));
-  }
-  
+  const downloadingStatsImage = ref(false);
+
   async function downloadStatsImage() {
-    const el = shotRef.value;
-    if (!el) return;
-  
+    if (downloadingStatsImage.value) return;
+    downloadingStatsImage.value = true;
+
+    const date = effectiveTodayISO.value;
+    const labels = ui.value;
+    const summary = (title: string, firstLabel: string, firstValue: string | number, month: number, year: number) => ({
+      title,
+      rows: [
+        [firstLabel, firstValue], [labels.thisMonth, month], [labels.thisYear, year],
+      ] as [string, string | number][],
+    });
+    const lastLabel = labels.last.replace(/:$/, "");
+
     try {
-      // ensure fonts ready + painted frame
-      await (document as any).fonts?.ready?.catch(() => {});
-      await sleep(50);
-  
-      const canvas = await html2canvas(el, {
-        backgroundColor: "#ffffff",
-        useCORS: true,
-        scale: Math.min(3, window.devicePixelRatio * 2),
-        scrollX: 0,
-        scrollY: 0,
+      const canvas = await renderSpiritualNotesImage({
+        language: lang.value,
+        date: formatISO(date),
+        summaries: [
+          summary(labels.morningTitle, labels.last7, morningLast7.value, morningThisMonth.value, morningThisYear.value),
+          summary(labels.bibleTitle, labels.last7, bibleLast7.value, bibleThisMonth.value, bibleThisYear.value),
+          summary(labels.sleepTitle, labels.last7, sleepLast7.value, sleepThisMonth.value, sleepThisYear.value),
+          summary(labels.communionTitle, lastLabel, lastCommunionLabel.value, communionThisMonth.value, communionThisYear.value),
+          summary(labels.confessionTitle, lastLabel, lastConfessionLabel.value, confessionThisMonth.value, confessionThisYear.value),
+        ],
       });
-  
-      const dataUrl = canvas.toDataURL("image/png", 1);
-      const base64 = dataUrl.split(",")[1];
-      const filename = `notes-stats-${effectiveTodayISO.value}.png`;
-  
-      // Web download
-      if (Capacitor.getPlatform() === "web") {
-        const a = document.createElement("a");
-        a.href = dataUrl;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        alert(ui.value.downloaded);
+      const filename = `notes-stats-${date}.png`;
+
+      if (!Capacitor.isNativePlatform()) {
+        const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/png"));
+        if (!blob) throw new Error("Unable to encode notes image");
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = filename;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        alert(labels.downloaded);
         return;
       }
-  
-      // Native: write + share
+
       const saved = await Filesystem.writeFile({
         path: filename,
-        data: base64,
+        data: canvas.toDataURL("image/png").split(",")[1],
         directory: Directory.Cache,
         recursive: true,
       });
-  
       await Share.share({
-        title: ui.value.title,
-        text: ui.value.statsTitle,
+        title: labels.title,
+        text: labels.statsTitle,
         url: saved.uri,
-        dialogTitle: ui.value.downloadImage,
+        dialogTitle: labels.downloadImage,
       });
-  
-      alert(ui.value.downloaded);
-    } catch (e) {
-      console.error("downloadStatsImage error:", e);
-      alert(ui.value.downloadFail);
+      alert(labels.downloaded);
+    } catch (error) {
+      console.error("downloadStatsImage error:", error);
+      alert(labels.downloadFail);
+    } finally {
+      downloadingStatsImage.value = false;
     }
   }
-  
+
   /** hard reset */
   async function hardResetNotes() {
     await clearAllNotesStorage();
@@ -931,71 +883,6 @@
   .dbgHint { margin-inline-start: 8px; font-size: 12px; opacity: 0.75; }
   .dbgBtns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
   
-  /* ===== ShareShot (painted, invisible) ===== */
-  .shareShotWrap{
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 1px;
-    height: 1px;
-    opacity: 0;
-    pointer-events: none;
-    z-index: -1;
-  }
-  .shareShot{
-    width: 900px;
-    padding: 22px;
-    border-radius: 22px;
-    background: #ffffff;
-    color: #0b1f33;
-    border: 1px solid rgba(0,0,0,0.10);
-    box-shadow: 0 18px 48px rgba(0,0,0,0.18);
-    font-family: var(--mk-ui-font);
-  }
-  .shotTop{
-    display:flex;
-    justify-content:space-between;
-    align-items:flex-start;
-    gap:12px;
-    margin-bottom: 14px;
-  }
-  .shotTitle{ font-size: 24px; font-weight: 1000; }
-  .shotDate{
-    font-size: 14px;
-    font-weight: 900;
-    padding: 6px 10px;
-    border-radius: 999px;
-    background: rgba(0,0,0,0.04);
-    border: 1px solid rgba(0,0,0,0.08);
-  }
-  .shotGrid{
-    display:grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: 12px;
-  }
-  .shotBox{
-    border-radius: 18px;
-    padding: 14px;
-    border: 1px solid rgba(0,0,0,0.08);
-    background: rgba(0,0,0,0.02);
-  }
-  .shotBoxTitle{ font-size: 18px; font-weight: 1000; margin-bottom: 10px; }
-  .shotRow{ display:flex; justify-content:space-between; gap:10px; padding: 6px 0; font-size: 17px; }
-  .shotBox--morn{ background: linear-gradient(135deg, rgba(110, 231, 183, 0.22), rgba(255,255,255,0.9)); }
-  .shotBox--bible{ background: linear-gradient(135deg, rgba(59, 130, 246, 0.18), rgba(255,255,255,0.9)); }
-  .shotBox--sleep{ background: linear-gradient(135deg, rgba(244, 114, 182, 0.16), rgba(255,255,255,0.9)); }
-  .shotBox--comm{ background: linear-gradient(135deg, rgba(250, 204, 21, 0.16), rgba(255,255,255,0.9)); }
-  .shotBox--conf{ background: linear-gradient(135deg, rgba(167, 139, 250, 0.16), rgba(255,255,255,0.9)); }
-  .shotFooter{
-    margin-top: 16px;
-    display:flex;
-    justify-content:space-between;
-    gap:10px;
-    font-weight: 1000;
-    font-size: 14px;
-    opacity: 0.9;
-  }
-  .shotSmall{ opacity: 0.75; font-weight: 900; }
   .card {
   padding: 14px;
   border-radius: 18px;

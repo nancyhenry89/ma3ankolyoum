@@ -423,7 +423,7 @@ import { loadRefsIndex, getRefsFor, type RefLink } from "@/services/verseRefs"
 import { listSavedVerses, setVerseSaved, type SavedVerse, upsertVerseNote } from "@/services/verseSaves"
 import { listenChapterBookmarkCounts, listenTopBookmarkedVerses, setVerseBookmark, peopleText } from "@/services/verseBookmarks"
 
-import { englishBookName } from '@/services/englishBible'
+import { englishBibleLabel, englishBookName } from '@/services/englishBible'
 import { getChapterTafsir, type TafsirRow } from '@/services/bibleTafsir'
 import { REFS } from '@/config/bibleSources'
 import BibleQuizSection from "@/components/BibleQuizSection.vue"
@@ -457,11 +457,6 @@ function readChapterSettings(): ChapterSettingsStateV2 {
 
 const chapterSettings = ref(readChapterSettings())
 
-const chapterVars = computed(() => ({
-  "--mk-font-scale": String(chapterSettings.value.fontScale || 1),
-  "--mk-verse-font": String(chapterSettings.value.verseFont || verseFonts[0].value)
-}))
-
 /* =========================
    ROUTE + BASIC
 ========================= */
@@ -472,6 +467,11 @@ const language = computed<'ar' | 'en'>(() =>
 )
 const arabic = computed(() => language.value === 'ar')
 const tr = (ar: string, en: string) => arabic.value ? ar : en
+
+const chapterVars = computed(() => ({
+  "--mk-font-scale": String(chapterSettings.value.fontScale || 1),
+  "--mk-verse-font": arabic.value ? chapterSettings.value.verseFont || verseFonts[0].value : 'var(--mk-ui-font)',
+}))
 
 
 const isIOSNative = computed(() => Capacitor.isNativePlatform() && Capacitor.getPlatform() === "ios")
@@ -488,28 +488,36 @@ async function goHome() {
 type ChapterJSON = {
   bookKey: string
   bookName: string
+  bookNameEn?: string
   chapter: number
   chapterTitle: string
+  chapterTitleEn?: string
   audioUrl?: string
-  intro?: { title: string; youtubeId: string }
-  sections: { title: string; fromVerse: number; toVerse: number }[]
+  intro?: { title: string; titleEn?: string; youtubeId: string }
+  sections: { title: string; titleEn?: string; fromVerse: number; toVerse: number }[]
   verses: { n: number; t: string }[]
 }
 
 const data = ref<ChapterJSON | null>(null)
 const englishUnavailable = ref(false)
-const headerBook = computed(() => data.value?.bookName
-  || (arabic.value ? bookKey.value : englishBookName(currentBookDef.value?.key ?? bookKey.value)))
+const headerBook = computed(() => arabic.value
+  ? data.value?.bookName || bookKey.value
+  : englishBibleLabel(data.value?.bookNameEn, data.value?.bookName)
+    || englishBookName(currentBookDef.value?.key ?? bookKey.value))
 
 const introAvailable = computed(() => {
   const i = data.value?.intro
   if (!i) return null
   const id = String(i.youtubeId || "").trim()
   if (!id) return null
-  return { ...i, youtubeId: id }
+  const title = arabic.value ? i.title : englishBibleLabel(i.titleEn, i.title) || 'Book introduction'
+  return { title, youtubeId: id }
 })
 
-const sections = computed(() => data.value?.sections || [])
+const sections = computed(() => {
+  const rows = data.value?.sections ?? []
+  return arabic.value ? rows : rows.map(section => ({ ...section, title: englishBibleLabel(section.titleEn, section.title) }))
+})
 const verses = computed(() => {
   const rows = data.value?.verses ?? []
   return sections.value.some(section => Number(section.fromVerse) === 0) && !rows.some(verse => verse.n === 0)
@@ -521,7 +529,11 @@ const prefaceText = computed(() => {
   const text = verses.value.find(verse => verse.n === 0)?.t.trim() ?? ''
   return prefaceTitle.value.replace(/^[^\p{L}\p{N}]+/u, '').trim() === text ? '' : text
 })
-const chapterTitle = computed(() => data.value?.chapterTitle || "")
+const chapterTitle = computed(() => {
+  const chapter = data.value
+  if (!chapter) return ''
+  return arabic.value ? chapter.chapterTitle || '' : englishBibleLabel(chapter.chapterTitleEn, chapter.chapterTitle) || headerTitle.value
+})
 
 const headerTitle = computed(() => {
   const name = headerBook.value
@@ -1086,7 +1098,7 @@ async function toggleFirebaseBookmark(n: number, text: string) {
   const marked = !isVerseBookmarked(n)
   const entry = {
     bookKey: bookKey.value,
-    bookName: data.value.bookName,
+    bookName: headerBook.value,
     chapter: chapterNum.value,
     verse: n,
     text,
@@ -1157,6 +1169,12 @@ onMounted(async () => {
   /* ✅ settings defaults */
   --mk-font-scale: 1;
   --mk-verse-font: "Scheherazade New", serif;
+}
+
+.chapter[lang="en"] {
+  --mk-ui-font: "Inter", system-ui, sans-serif;
+  --ion-font-family: var(--mk-ui-font);
+  font-family: var(--mk-ui-font);
 }
 
 /* Ionic dark mode selectors */
@@ -1339,6 +1357,7 @@ onMounted(async () => {
 .topCtaBtn * {
   font-family: inherit !important;
 }
+.chapter[lang="en"] .topCtaBtn { font-family: var(--mk-ui-font) !important; }
 .topCtaHint {
   font-size: calc(12px * var(--mk-font-scale));
   font-weight: 900;
@@ -1406,6 +1425,12 @@ onMounted(async () => {
   white-space: pre-wrap;
   font-weight: 800;
   color: var(--mk-text);
+}
+.chapter[lang="en"] .txt {
+  font-size: calc(20px * var(--mk-font-scale));
+  font-weight: 400;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
 }
 
 .chev {

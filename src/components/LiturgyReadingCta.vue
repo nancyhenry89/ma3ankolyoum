@@ -1,27 +1,22 @@
 <template>
-  <button
-    type="button"
+  <ReadingSummaryCard
     class="liturgy-cta"
     v-bind="$attrs"
+    :label="tr('إنجيل القداس', 'Liturgy Gospel')"
     :dir="dir"
+    liturgy
     @click="openReadings"
   >
-    <span class="liturgy-cta-icon" aria-hidden="true">
-      <ion-icon :icon="bookOutline" />
-    </span>
-    <span class="liturgy-cta-copy">
-      <strong>{{ english ? 'Liturgy Gospel' : 'إنجيل القداس' }}</strong>
-      <span v-if="gospelReference" class="liturgy-cta-reference" :dir="dir">
-        <bdi
-          v-for="(part, index) in referenceParts(gospelReference)"
-          :key="index"
-          :dir="part.dir"
-          class="reference-part"
-        >{{ part.text }}</bdi>
-      </span>
-    </span>
-    <span class="liturgy-cta-arrow" aria-hidden="true">{{ english ? '→' : '←' }}</span>
-  </button>
+    <template #icon><ion-icon :icon="bookOutline" /></template>
+    <template v-if="gospelReference" #detail>
+      <bdi
+        v-for="(part, index) in referenceParts(gospelReference)"
+        :key="index"
+        :dir="part.dir"
+        class="reference-part"
+      >{{ part.text }}</bdi>
+    </template>
+  </ReadingSummaryCard>
 
     <ion-modal :is-open="open" @didDismiss="closeReadings()" class="liturgy-modal">
       <ion-header :dir="dir">
@@ -34,7 +29,7 @@
       </ion-header>
 
       <ion-content :dir="dir">
-        <div class="readings ion-padding">
+        <div class="readings ion-padding" :lang="language">
           <div class="date-navigation" :dir="dir">
             <button
               class="day-arrow"
@@ -185,6 +180,7 @@
 </template>
 
 <script setup lang="ts">
+import ReadingSummaryCard from '@/components/home/2027/ReadingSummaryCard.vue'
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import {
   IonButton,
@@ -459,74 +455,10 @@ async function toggleVerse(verse: LiturgyVerse) {
 </script>
 
 <style scoped>
-.liturgy-cta {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  width: 100%;
-  height: 100%;
-  min-height: 98px;
-  padding: 18px;
-  border: 1px solid var(--day-border, #dadef0);
-  border-radius: 22px;
-  background: linear-gradient(120deg, var(--day-surface, #fff), var(--day-background, #f3f4fa));
-  background: linear-gradient(
-    120deg,
-    var(--day-surface, #fff),
-    color-mix(in srgb, var(--day-background, #f3f4fa) 82%, #fff0a6)
-  );
-  box-shadow: 0 6px 20px rgb(24 42 68 / 6%);
-  color: var(--day-text, #343d70);
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-}
-
-.liturgy-cta-icon,
-.liturgy-cta-arrow {
-  display: grid;
-  place-items: center;
-  background: var(--day-surface, #fff);
-  color: var(--day-primary, #4d5793);
-}
-
-.liturgy-cta-icon {
-  flex: 0 0 60px;
-  height: 60px;
-  border: 1px solid var(--day-border, #dadef0);
-  border-radius: 20px;
-  font-size: 30px;
-}
-
-.liturgy-cta-arrow {
-  flex: 0 0 34px;
-  height: 34px;
-  border-radius: 50%;
-  font-size: 18px;
-}
-
-.liturgy-cta-copy,
 .liturgy-date-copy {
   display: grid;
-  flex: 1;
   gap: 4px;
   min-width: 0;
-}
-
-.liturgy-cta-copy strong {
-  color: var(--day-primary, #4d5793);
-  font-size: 1.25em;
-  font-weight: 800;
-}
-
-.liturgy-cta-reference {
-  color: var(--day-muted, #596f7a);
-  font-size: 0.95em;
-  line-height: 1.55;
-}
-
-.liturgy-cta:active {
-  transform: scale(0.98);
 }
 
 .reference-part[dir="rtl"] {
@@ -712,6 +644,13 @@ async function toggleVerse(verse: LiturgyVerse) {
   line-height: 1.95;
   white-space: pre-wrap;
 }
+.readings[lang="en"] {
+  --mk-ui-font: "Inter", system-ui, sans-serif;
+  font-family: var(--mk-ui-font);
+}
+.readings[lang="en"] .verse-text {
+  font: 400 1.15rem/1.75 var(--mk-ui-font);
+}
 
 .verse-button > ion-icon {
   margin-block-start: 0.55rem;
@@ -734,28 +673,4 @@ button:focus-visible {
   outline-offset: 3px;
 }
 
-@media (max-width: 650px) {
-  .liturgy-cta {
-    gap: 0.4rem;
-    min-height: 82px;
-    padding: 0.6rem;
-  }
-
-  .liturgy-cta-icon {
-    flex-basis: 32px;
-    height: 32px;
-    border-radius: 10px;
-    font-size: 18px;
-  }
-
-  .liturgy-cta-arrow {
-    flex-basis: 20px;
-    height: 20px;
-    font-size: 14px;
-  }
-
-  .liturgy-cta-copy strong, .liturgy-cta-reference {
-    font-size: 0.8em;
-  }
-}
 </style>

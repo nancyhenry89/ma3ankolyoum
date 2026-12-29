@@ -59,23 +59,5 @@ function openFasting(dateISO: string) {
   .daily-cards--pair {
     gap: 8px;
   }
-
-  .daily-cards--pair :deep(.fasting-card) {
-    --fasting-icon-size: 32px;
-    gap: 0.4rem;
-    min-height: 82px;
-    padding: 0.6rem;
-  }
-
-  .daily-cards--pair :deep(.fasting-card__arrow) {
-    flex-basis: 20px;
-    height: 20px;
-    font-size: 14px;
-  }
-
-  .daily-cards--pair :deep(.fasting-card__title),
-  .daily-cards--pair :deep(.fasting-card__occasion) {
-    font-size: 0.8em;
-  }
 }
 </style>

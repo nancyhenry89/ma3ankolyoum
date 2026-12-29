@@ -29,9 +29,9 @@
       </div>
   
       <!-- ===== Verse font ===== -->
-      <div class="mkSettingCard">
+      <div v-if="language !== 'en'" class="mkSettingCard">
         <div class="mkRowTop">
-          <div class="mkLbl">{{ language === 'en' ? 'Verse font' : 'خط الآيات' }}</div>
+          <div class="mkLbl">خط الآيات</div>
           <!-- ✅ ALWAYS visible selected label -->
           <div class="mkValue">{{ selectedFontLabel }}</div>
         </div>
@@ -41,7 +41,7 @@
           :value="state.verseFont"
           @ionChange="onFont"
           class="mkSelect"
-          :placeholder="language === 'en' ? 'Choose a font' : 'اختر خط'"
+          placeholder="اختر خط"
         >
           <ion-select-option
             v-for="f in resolvedFonts"
@@ -163,7 +163,7 @@
   
   function resetAll() {
     state.fontScale = 1
-    state.verseFont = resolvedFonts.value[0].value
+    if (props.language !== 'en') state.verseFont = resolvedFonts.value[0].value
     push()
   }
   

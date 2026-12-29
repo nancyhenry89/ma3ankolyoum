@@ -65,7 +65,7 @@ export const BOOKS: BookDef[] = [
  
  // ===== Poetic / Wisdom =====
  { key: 'Job', slug: 'job', nameAr: 'أيوب', maxChapters: 42, testament: 'ot' },
- { key: 'Psalms', slug: 'psalms', nameAr: 'المزامير', maxChapters: 150, testament: 'ot' },
+ { key: 'Psalms', slug: 'psalms', nameAr: 'المزامير', maxChapters: 151, testament: 'ot' },
  { key: 'Proverbs', slug: 'proverbs', nameAr: 'الأمثال', maxChapters: 31, testament: 'ot' },
  { key: 'Ecclesiastes', slug: 'ecclesiastes', nameAr: 'الجامعة', maxChapters: 12, testament: 'ot' },
  { key: 'SongOfSolomon', slug: 'songofsolomon', nameAr: 'نشيد الأنشاد', maxChapters: 8, testament: 'ot' },

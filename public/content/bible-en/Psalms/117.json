@@ -1,0 +1,28 @@
+{
+  "bookKey": "Psalms",
+  "bookName": "سفر المزامير",
+  "bookNameEn": "Psalms",
+  "chapter": 117,
+  "intro": {
+    "title": "Introduction to Psalms",
+    "youtubeId": ""
+  },
+  "chapterTitle": "",
+  "sections": [
+    {
+      "title": "",
+      "fromVerse": 0,
+      "toVerse": 0
+    }
+  ],
+  "verses": [
+    {
+      "n": 1,
+      "t": "O praise the LORD, all ye nations: praise him, all ye people."
+    },
+    {
+      "n": 2,
+      "t": "For his merciful kindness is great toward us: and the truth of the LORD endureth for ever. Praise ye the LORD."
+    }
+  ]
+}

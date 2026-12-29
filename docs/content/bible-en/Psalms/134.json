@@ -1,0 +1,32 @@
+{
+  "bookKey": "Psalms",
+  "bookName": "سفر المزامير",
+  "bookNameEn": "Psalms",
+  "chapter": 134,
+  "intro": {
+    "title": "Introduction to Psalms",
+    "youtubeId": ""
+  },
+  "chapterTitle": "",
+  "sections": [
+    {
+      "title": "",
+      "fromVerse": 0,
+      "toVerse": 0
+    }
+  ],
+  "verses": [
+    {
+      "n": 1,
+      "t": "A Song of degrees. Behold, bless ye the LORD, all ye servants of the LORD, which by night stand in the house of the LORD."
+    },
+    {
+      "n": 2,
+      "t": "Lift up your hands in the sanctuary, and bless the LORD."
+    },
+    {
+      "n": 3,
+      "t": "The LORD that made heaven and earth bless thee out of Zion."
+    }
+  ]
+}
