@@ -25,6 +25,9 @@
               :disabled="busy" @click="googleAttempt++">
               {{ t('إعادة تحميل تسجيل الدخول بحساب Google', 'Reload Google sign-in') }}
             </ion-button>
+            <ion-button expand="block" fill="clear" size="small" :disabled="busy" @click="signIn('google')">
+              {{ t('طريقة أخرى لتسجيل الدخول بحساب Google', 'Use another Google sign-in method') }}
+            </ion-button>
           </template>
           <ion-button v-else expand="block" fill="outline" class="account-provider google" :disabled="busy"
             @click="signIn('google')">
@@ -147,7 +150,7 @@ const statusLabel = computed(() => {
 
 async function goBackToFeature() {
   const returnTo = route.query.returnTo
-  if (typeof returnTo === 'string' && /^\/tabs\/(shared-notes|bible-groups)([/?]|$)/.test(returnTo)) {
+  if (typeof returnTo === 'string' && /^\/tabs\/(shared-notes|bible-groups|engagement)([/?]|$)/.test(returnTo)) {
     await router.replace(returnTo)
   }
   window.location.reload()

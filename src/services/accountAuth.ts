@@ -56,8 +56,8 @@ async function authenticateCredential(credential: AuthCredential, guest: User | 
   return (await signInWithCredential(auth, credential)).user
 }
 
-async function authenticate(provider: LoginProvider) {
-  const guest = auth.currentUser?.isAnonymous ? auth.currentUser : null
+async function authenticate(provider: LoginProvider, returning = false) {
+  const guest = !returning && auth.currentUser?.isAnonymous ? auth.currentUser : null
   const oauth = provider === 'google' ? new GoogleAuthProvider() : new OAuthProvider('apple.com')
   oauth.addScope('email')
   if (provider === 'apple') oauth.addScope('name')
@@ -96,9 +96,10 @@ async function authenticate(provider: LoginProvider) {
 
 async function finishSignIn(getUser: () => Promise<User>) {
   if (!accountsEnabled) throw new Error('Accounts unavailable')
-  await setSyncPaused(true)
+  const syncPaused = setSyncPaused(true)
   try {
-    const user = await getUser()
+    // Launch the provider from the click. Waiting for a sync can expire browser popup activation.
+    const [user] = await Promise.all([getUser(), syncPaused])
     try {
       await activateProfile(user.uid)
       accountUser.value = user
@@ -112,10 +113,7 @@ async function finishSignIn(getUser: () => Promise<User>) {
 }
 
 export function signInAccount(provider: LoginProvider, returning = false) {
-  return finishSignIn(async () => {
-    if (returning && auth.currentUser?.isAnonymous) await signOut(auth)
-    return authenticate(provider)
-  })
+  return finishSignIn(() => authenticate(provider, returning))
 }
 
 export function signInWithGoogleIdToken(idToken: string) {

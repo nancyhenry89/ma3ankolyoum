@@ -16,6 +16,7 @@
 > 
     <ion-content :fullscreen="true" class="content">
       <div
+        ref="engagementRoot"
         class="capture home"
         :class="[themeClass, { 'mk-capturing': isCapturing }]"
           :style="homeDayStyles"
@@ -36,10 +37,11 @@
               {{ accountUser ? (isArabic ? 'حسابي' : 'My account') : (isArabic ? 'تسجيل الدخول' : 'Sign in') }}
             </ion-button>
             <ion-button
+              data-engagement="bible-plan" data-engagement-click="bible-plan"
               class="bible-plan-btn"
               size="small"
               :dir="pageDir"
-              :router-link="{ name: 'BiblePlan2027', query: { lang } }"
+              :router-link="`/tabs/bible-plan-2027?lang=${lang}`"
               router-direction="forward"
             >
               <IonIcon slot="start" :icon="bookOutline" aria-hidden="true" />
@@ -129,6 +131,7 @@
 
             <!-- Dates -->
             <DailyDateNavigation
+              data-engagement="date"
               class="home-date-navigation mkNoCapture"
               :language="lang"
               :date-iso="selectedDateISO"
@@ -155,6 +158,7 @@
             >
               <template #liturgy>
                 <LiturgyReadingCta
+                  data-engagement="liturgy" data-engagement-click="liturgy"
                   class="mkNoCapture"
                   :date-iso="selectedDateISO"
                   :home-coptic-date="hasDailyContent ? copticDate : undefined"
@@ -166,6 +170,7 @@
             <template v-if="hasDailyContent">
               <!-- Occasions -->
               <OccasionsSection
+                :data-engagement="oc_title || oc_content || oc_media || oc_vid ? 'occasion' : undefined"
                 class="mkNoCapture"
                 :youtube-id="oc_vid"
                 :title="oc_title"
@@ -179,6 +184,7 @@
               <!-- Daily Audio CTA (Arabic only) -->
               <div v-if="isArabic && hasDailyAudio" class="audioCtaWrap mkNoCapture">
                 <button
+                  data-engagement="daily-audio" data-engagement-click="daily-audio"
                   class="audioPill"
                   type="button"
                   @click="openDailyAudioPlayer()"
@@ -192,6 +198,8 @@
               <!-- Announcement -->
               <div
                 v-if="hasAnnouncement"
+                data-engagement="announcement"
+                :data-engagement-click="hasOccasional ? 'announcement' : undefined"
                 class="announcement-card"
                 :class="{ hasOccasional: hasOccasional }"
                 role="button"
@@ -205,6 +213,8 @@
 
               <!-- Saint -->
               <div
+                :data-engagement="hasSaint ? 'saint' : undefined"
+                :data-engagement-click="hasSaint && (isArabic || is2027Home) ? 'saint' : undefined"
                 class="saint"
                 :class="{ clickable: hasSaint && (isArabic || is2027Home) }"
                 @click="hasSaint && (isArabic || is2027Home) && openSaint()"
@@ -294,6 +304,7 @@
           <div
             class="card shareable"
             v-if="!isLoading && !noData"
+            :data-engagement="hasStory ? 'story' : undefined"
             :ref="(el) => setSectionEl('story', el)"
           >
             <div v-if="hasStory" class="text alignRight md" v-html="storyHtml"></div>
@@ -313,6 +324,7 @@
               class="sectionShareBtn mkNoCapture"
               fill="clear"
               size="small"
+              data-engagement-click="story"
               @click.stop="shareSection('story')"
               aria-label="Share story"
             >
@@ -332,6 +344,7 @@
           <div
             class="verse shareable"
             v-if="!isLoading && !noData"
+            :data-engagement="hasVerse ? 'verse' : undefined"
             :ref="(el) => setSectionEl('verse', el)"
           >
             <template v-if="hasVerse">
@@ -354,6 +367,7 @@
               class="sectionShareBtn mkNoCapture"
               fill="clear"
               size="small"
+              data-engagement-click="verse"
               @click.stop="shareSection('verse')"
               aria-label="Share verse"
             >
@@ -372,6 +386,7 @@
           <div
             class="card shareable"
             v-if="!isLoading && !noData"
+            :data-engagement="hasReflection ? 'reflection' : undefined"
             :ref="(el) => setSectionEl('reflection', el)"
           >
             <div v-if="hasReflection" class="text alignRight">
@@ -395,6 +410,7 @@
               class="sectionShareBtn mkNoCapture"
               fill="clear"
               size="small"
+              data-engagement-click="reflection"
               @click.stop="shareSection('reflection')"
               aria-label="Share reflection"
             >
@@ -418,6 +434,7 @@
           <div
             class="training shareable"
             v-if="!isLoading && !noData"
+            :data-engagement="hasTraining || (is2027Home && trainingImage) ? 'training' : undefined"
             :ref="(el) => setSectionEl('training', el)"
           >
             <div class="training-pill">{{ ui.training }}</div>
@@ -444,6 +461,7 @@
               class="sectionShareBtn mkNoCapture"
               fill="clear"
               size="small"
+              data-engagement-click="training"
               @click.stop="shareSection('training')"
               aria-label="Share training"
             >
@@ -456,7 +474,7 @@
             <div class="skeleton-line short"></div>
           </div>
 
-          <button v-if="is2027Home && isArabic" class="agpeya-audio-row mkNoCapture" type="button" @click="openAgbiaAudio">
+          <button v-if="is2027Home && isArabic" data-engagement="agpeya" data-engagement-click="agpeya" class="agpeya-audio-row mkNoCapture" type="button" @click="openAgbiaAudio">
             <span class="agpeya-audio-label"><IonIcon :icon="volumeHighOutline" aria-hidden="true" />{{ ui.agpeyaAudio }}</span>
             <span class="agpeya-audio-arrow" aria-hidden="true">←</span>
           </button>
@@ -467,6 +485,7 @@
           <div class="row" v-if="!isLoading && !noData">
             <!-- Bible card -->
             <button
+              :data-engagement="hasBible ? 'bible' : undefined" data-engagement-click="bible"
               class="mini-card mini-click"
               type="button"
               @click="openChapter()"
@@ -493,7 +512,7 @@
               </p>
             </button>
 
-            <div v-if="is2027Home" class="mini-card liturgy-quote">
+            <div v-if="is2027Home" :data-engagement="liturgyQuote ? 'liturgy-quote' : undefined" class="mini-card liturgy-quote">
               <div class="mini-head">{{ ui.liturgy }}</div>
               <figure v-if="liturgyQuote">
                 <span class="liturgy-quote-mark" aria-hidden="true">“</span>
@@ -504,7 +523,7 @@
             </div>
 
             <!-- Agpeya card -->
-            <div v-else class="mini-card">
+            <div v-else :data-engagement="hasAgbia || hasAnyAgbiaAudio || isArabic ? 'agpeya' : undefined" class="mini-card">
               <div class="mini-head mini-head-row">
                 <span>{{ ui.agbia }}</span>
 
@@ -513,6 +532,7 @@
                   class="audioBtn mkNoCapture"
                   fill="clear"
                   size="small"
+                  data-engagement-click="agpeya"
                   @click.stop="openAgbiaAudio()"
                   :aria-label="isArabic ? 'صوت الأجبية' : 'Agpeya audio'"
                 >
@@ -550,6 +570,7 @@
                COPTIC
           ========================== -->
           <CopticSection
+            data-engagement="coptic"
             ref="copticSectionRef"
             v-if="!isLoading && !noData"
             :dateISO="selectedDateISO"
@@ -560,6 +581,7 @@
           <div class="space"></div>
 
           <SpiritualNotesCard
+            data-engagement="notebook"
             class="mkNoCapture"
             v-if="isTodaySelected && (hasDailyContent || is2027Home)"
             :todayISO="todayISOComputed"
@@ -882,6 +904,7 @@
 
 
 <script setup lang="ts">
+import { observeHomeEngagement } from '@/services/homeEngagement'
 import DailyReadFloatingCTA from '@/components/DailyReadFloatingCTA.vue'
 import {
   IonContent,
@@ -2026,6 +2049,14 @@ const noData = ref(false)
 const noDataMsg = ref('')
 
 const hasDailyContent = computed(() => !isLoading.value && !noData.value)
+const engagementRoot = ref<HTMLElement | null>(null)
+const engagementActive = ref(false)
+onIonViewDidEnter(() => { engagementActive.value = true })
+onIonViewWillLeave(() => { engagementActive.value = false })
+watch([engagementRoot, engagementActive, selectedDateISO, lang], ([root, active, date, language], _, cleanup) => {
+  if (root && active) cleanup(observeHomeEngagement(root, date, language))
+}, { flush: 'post' })
+
 const homepageCalendarLabel = computed(() =>
   new Intl.DateTimeFormat(isArabic.value ? 'ar-EG' : 'en-US', {
     calendar: 'gregory',

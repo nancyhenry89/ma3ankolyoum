@@ -24,6 +24,7 @@ const routes: Array<RouteRecordRaw> = [
       { path: 'noor-alalam', name: 'NoorAlAlam', component: () => import('@/views/NourAlAlamPage.vue') },
       { path: 'coptic-words', name: 'CopticWords', component: () => import('@/views/CopticWordsPage.vue') },
       { path: 'notes', name: 'Notes', component: () => import('@/views/NotesPage.vue') },
+      { path: 'engagement', name: 'HomeEngagement', component: () => import('@/views/HomeEngagementPage.vue') },
       { path: 'account', name: 'Account', component: () => import('@/views/AccountPage.vue') },
       { path: 'shared-notes', name: 'SharedNotes', component: () => import('@/views/SharedNotesPage.vue') },
       { path: 'shared-notes/:id', name: 'SharedNoteThread', component: () => import('@/views/SharedNotesPage.vue') },
@@ -134,6 +135,12 @@ const routes: Array<RouteRecordRaw> = [
 const router = createRouter({
   history: createWebHashHistory(import.meta.env.BASE_URL), // GitHub Pages safe
   routes,
+})
+
+router.beforeEach(to => {
+  if (to.name === 'Home' && to.query.admin === 'stats') {
+    return { name: 'HomeEngagement', query: { date: to.query.date }, replace: true }
+  }
 })
 
 export default router

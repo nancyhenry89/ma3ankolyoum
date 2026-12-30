@@ -2,6 +2,7 @@
   <section class="home-2027">
     <div class="daily-cards" :class="{ 'daily-cards--pair': $slots.liturgy }">
       <FastingStatusCard
+        data-engagement="fasting" data-engagement-click="fasting"
         :dateISO="dateISO"
         :day="calendarDay"
         :language="language"
