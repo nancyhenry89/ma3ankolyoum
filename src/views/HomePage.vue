@@ -918,7 +918,6 @@ import { onMounted, onBeforeUnmount, ref, computed, watch } from 'vue'
 import { onIonViewDidEnter, onIonViewWillLeave, type DatetimeChangeEventDetail } from '@ionic/vue'
 import { useRouter, useRoute } from 'vue-router'
 import Papa from 'papaparse'
-import html2canvas from 'html2canvas'
 import Home2027 from '@/components/home/Home2027.vue'
 import { marked } from 'marked'
 import DOMPurify from 'dompurify'
@@ -1285,6 +1284,7 @@ async function shareAsImageWeb() {
     if (!exportEl) return
     await document.fonts?.ready
 
+    const { default: html2canvas } = await import('html2canvas')
     const canvas = await html2canvas(exportEl, {
       backgroundColor: '#f3f8f7',
       useCORS: true,
@@ -1325,6 +1325,7 @@ async function shareSectionImage(kind: ShareKind) {
     await raf2()
     try {
       await (document as any).fonts?.ready
+      const { default: html2canvas } = await import('html2canvas')
       const canvas = await html2canvas(el, {
         backgroundColor: '#ffffff',
         useCORS: true,
@@ -1368,6 +1369,7 @@ async function shareSectionImage(kind: ShareKind) {
     const el = sectionShotRef.value
     if (!el) return
 
+    const { default: html2canvas } = await import('html2canvas')
     const canvas = await html2canvas(el, {
       backgroundColor: '#ffffff',
       useCORS: true,
@@ -2025,7 +2027,7 @@ const noDataMsg = ref('')
 
 const hasDailyContent = computed(() => !isLoading.value && !noData.value)
 const homepageCalendarLabel = computed(() =>
-  new Intl.DateTimeFormat(isArabic.value ? 'ar-EG' : 'en-GB', {
+  new Intl.DateTimeFormat(isArabic.value ? 'ar-EG' : 'en-US', {
     calendar: 'gregory',
     weekday: 'long',
     day: 'numeric',

@@ -61,7 +61,9 @@
         var recoveryQuery = '_mk_reload';
         // Hash routing can remove the query before a lazy route finishes loading.
         var recoveryAttempted = new URL(location.href).searchParams.has(recoveryQuery);
+        var appReady = false;
         var startupError = false;
+        var showRetry = false;
         var recovering = false;
         var english = /[?&]lang=en(?:&|$)/.test(location.hash || location.search);
         if (!english && !/[?&]lang=ar(?:&|$)/.test(location.hash || location.search)) {
@@ -75,16 +77,19 @@
           panel.dir = english ? 'ltr' : 'rtl';
           panel.hidden = false;
           document.getElementById('mk-startup-message').textContent = startupError
-            ? (english ? 'It’s taking longer to open the app.' : 'يستغرق فتح التطبيق وقتًا أطول من المعتاد.')
+            ? (english ? 'The app could not open. Please reload.' : 'تعذّر فتح التطبيق. يُرجى إعادة التحميل.')
             : (english ? 'Opening Together Every Day…' : 'جارٍ فتح معًا كل يوم…');
           var retry = document.getElementById('mk-startup-retry');
           retry.textContent = english ? 'Reload app' : 'إعادة تحميل التطبيق';
-          retry.hidden = !startupError;
+          retry.hidden = !showRetry;
           retry.onclick = reloadApp;
         }
 
         function showStartupError() {
+          if (appReady) return;
           startupError = true;
+          showRetry = true;
+          window.clearTimeout(startupTimer);
           paintStartup();
         }
 
@@ -95,7 +100,7 @@
         }
 
         function recoverAssetLoad() {
-          if (recovering) return;
+          if (appReady || recovering) return;
           if (recoveryAttempted) {
             showStartupError();
             return;
@@ -105,6 +110,7 @@
         }
 
         window.addEventListener('vite:preloadError', function (event) {
+          if (appReady) return;
           event.preventDefault();
           recoverAssetLoad();
         });
@@ -118,14 +124,24 @@
           }
         }, true);
 
-        var startupTimer = window.setTimeout(showStartupError, 8000);
+        var startupTimer = window.setTimeout(function () {
+          if (appReady || recovering) return;
+          showRetry = true;
+          paintStartup();
+        }, 15000);
         window.addEventListener('mk:app-startup-error', showStartupError);
         window.addEventListener('mk:app-ready', function () {
+          appReady = true;
           window.clearTimeout(startupTimer);
           document.getElementById('mk-startup').hidden = true;
+          var url = new URL(location.href);
+          if (url.searchParams.has(recoveryQuery)) {
+            url.searchParams.delete(recoveryQuery);
+            history.replaceState(history.state, '', url.href);
+          }
         });
         document.addEventListener('DOMContentLoaded', function () {
-          if (!document.querySelector('#app ion-app')) paintStartup();
+          if (!appReady) paintStartup();
         });
       })();
     </script>

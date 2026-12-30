@@ -2,7 +2,6 @@
 import { createRouter, createWebHashHistory } from '@ionic/vue-router'
 import type { RouteRecordRaw } from 'vue-router'
 import TabsLayout from '@/layouts/TabsLayout.vue'
-import DailyPrayerPage from "@/views/DailyPrayerPageNew.vue"
 const routes: Array<RouteRecordRaw> = [
   // ===== Root =====
   { path: '/', redirect: '/tabs/home' },
@@ -68,7 +67,7 @@ const routes: Array<RouteRecordRaw> = [
 {
   path: "/daily-prayer-new",
   name: "DailyPrayerNew",
-  component: DailyPrayerPage,
+  component: () => import("@/views/DailyPrayerPageNew.vue"),
 },
 {
   path: "/quiz",
