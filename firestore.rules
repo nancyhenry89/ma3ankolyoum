@@ -214,6 +214,36 @@ match /pushTokens/{tokenId} {
       }
     }
 
+    // Homepage analytics. A link locates the dashboard; Firebase grants authorize access.
+    function homeEngagementAdmin() {
+      return account() && request.auth.token.email_verified == true
+        && get(/databases/$(database)/documents/homeEngagementAdmins/$(request.auth.uid)).data.enabled == true;
+    }
+
+    match /homeEngagementAdmins/{uid} {
+      allow get: if owns(uid);
+    }
+
+    match /homeEngagementVisits/{visitId} {
+      function validVisit() {
+        let d = request.resource.data;
+        let items = ['date', 'bible-plan', 'fasting', 'liturgy', 'occasion', 'daily-audio',
+          'announcement', 'saint', 'story', 'verse', 'reflection', 'training', 'agpeya',
+          'bible', 'liturgy-quote', 'coptic', 'notebook'];
+        return request.auth != null && d.owner == request.auth.uid
+          && d.keys().hasOnly(['owner', 'date', 'lang', 'views', 'clicks', 'last'])
+          && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && d.lang in ['ar', 'en']
+          && d.views is list && d.views.size() <= 17 && d.views.hasOnly(items)
+          && d.clicks is list && d.clicks.size() <= 200 && d.clicks.hasOnly(d.views)
+          && d.last in d.views;
+      }
+      allow read: if homeEngagementAdmin();
+      allow create: if validVisit();
+      allow update: if validVisit() && resource.data.owner == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['views', 'clicks', 'last']);
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
