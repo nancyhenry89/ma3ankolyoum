@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-31T12:11:16.867Z",
+  "generatedAt": "2027-01-01T11:42:01.054Z",
   "chapters": [
     {
       "key": "John/1",
@@ -1686,7 +1686,7 @@
       "bookSlug": "romans",
       "chapter": 2,
       "path": "bible-en/Romans/2.json",
-      "hash": "ae248ec38f8c020d65d9072a820f2743dcc0c63e"
+      "hash": "106bf612110da635c07b01f10a38b68e36ddc0f4"
     },
     {
       "key": "Romans/3",

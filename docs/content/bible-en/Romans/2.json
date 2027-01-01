@@ -7,12 +7,28 @@
     "title": "Introduction to Romans",
     "youtubeId": ""
   },
-  "chapterTitle": "",
+  "chapterTitle": "God the Judge",
   "sections": [
     {
-      "title": "",
-      "fromVerse": 0,
-      "toVerse": 0
+      "title": "Judging Others (v. 1–3)",
+      "fromVerse": 1,
+      "toVerse": 3
+    },{
+      "title": " God's Judgment (v. 4–11)",
+      "fromVerse": 4,
+      "toVerse": 11
+    },{
+      "title": "Conscience and the Law (v. 12–16)",
+      "fromVerse": 12,
+      "toVerse": 16
+    },{
+      "title": " The Judgment of the Jews (v. 17–24)",
+      "fromVerse": 17,
+      "toVerse": 24
+    },{
+      "title": "Circumcision Does Not Justify (v. 25–29)",
+      "fromVerse": 25,
+      "toVerse": 29
     }
   ],
   "verses": [

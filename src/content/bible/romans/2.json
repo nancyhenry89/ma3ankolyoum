@@ -7,12 +7,28 @@
     "title": "مقدمة رسالة رومية",
     "youtubeId": ""
   },
-  "chapterTitle": "",
+  "chapterTitle": "الله الديان",
   "sections": [
     {
-      "title": "",
+      "title": "إدانة الآخرين (ع 1-3 )",
       "fromVerse": 0,
-      "toVerse": 0
+      "toVerse": 3
+    },{
+      "title": "دينونة الله  (ع 4-11 )",
+      "fromVerse": 4,
+      "toVerse": 11
+    },{
+      "title": "الضمير والناموس  (ع 12-16 )",
+      "fromVerse": 12,
+      "toVerse": 16
+    },{
+      "title": "دينونة اليهود  (ع 17-24 )",
+      "fromVerse": 17,
+      "toVerse": 24
+    },{
+      "title": "الختان لا يبرر  (ع 25-29 )",
+      "fromVerse": 25,
+      "toVerse": 29
     }
   ],
   "verses": [
